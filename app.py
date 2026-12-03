@@ -295,11 +295,14 @@ class LostItemsApp(
 
         page.overlay.append(self.date_picker)
         page.add(ft.Stack([
-            ft.Container(expand=True, gradient=ft.LinearGradient(
-                begin=ft.Alignment.TOP_LEFT, end=ft.Alignment.BOTTOM_RIGHT,
-                colors=["#f8e6ce", "#9fd8e0"],
-            )),
-            ft.Container(expand=True, bgcolor=ft.Colors.with_opacity(0.15, ft.Colors.WHITE)),
+            ft.Container(
+                expand=True,
+                image=ft.DecorationImage(
+                    src="https://images.pexels.com/photos/11789655/pexels-photo-11789655.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&fit=crop",
+                    fit=ft.BoxFit.COVER,
+                ),
+            ),
+            ft.Container(expand=True, bgcolor=ft.Colors.with_opacity(0.35, "#f7e8d2")),
             ft.SafeArea(expand=True, content=tabs),
         ], expand=True))
 
