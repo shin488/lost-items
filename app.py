@@ -28,7 +28,7 @@ class LostItemsApp(
                 primary="#ff6b6b",
                 on_primary="#ffffff",
                 primary_container="#ffe3e3",
-                secondary="#2d8a4e",
+                secondary="#2e8b57",
                 on_secondary="#ffffff",
                 secondary_container="#e2f2e7",
                 surface="#fff8f0",
@@ -146,9 +146,9 @@ class LostItemsApp(
 
         search_view = ft.Column([
             ft.Row([
-                ft.Text("焦らず、ゆっくり思い出しましょう", size=13, color="#ffffff", italic=True, font_family="Inter"),
+                ft.Text("焦らず、ゆっくり思い出しましょう", size=13, color="#4a7078", italic=True, font_family="Inter"),
             ]),
-            ft.Text("なくしものを探す", size=30, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#ffffff"),
+            ft.Text("なくしものを探す", size=30, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#0d5563"),
             ft.Divider(height=8),
             search_dropdown,
             ft.Row([
@@ -175,8 +175,8 @@ class LostItemsApp(
         self.found_loc_container = ft.Container(content=found_loc_col, visible=(self.found_flag == "はい"))
 
         record_view = ft.Column([
-            ft.Text("見つけたらすぐに記録しましょう", size=13, color="#ffffff", italic=True, font_family="Inter"),
-            ft.Text("新しい記録", size=30, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#ffffff"),
+            ft.Text("見つけたらすぐに記録しましょう", size=13, color="#4a7078", italic=True, font_family="Inter"),
+            ft.Text("新しい記録", size=30, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#0d5563"),
             ft.Divider(height=8),
             ft.TextField(ref=self.name_ref, label="なくした物", hint_text="例: 鍵、スマホ、財布", width=300),
             ft.Dropdown(
@@ -217,7 +217,7 @@ class LostItemsApp(
         ], scroll=ft.ScrollMode.AUTO, spacing=12)
 
         floorplan_view = ft.Column([
-            ft.Text("間取りを設定", size=30, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#ffffff"),
+            ft.Text("間取りを設定", size=30, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#0d5563"),
             ft.Text("セルをタップして編集", size=12, color=ft.Colors.GREY_600, italic=True),
             ft.Divider(height=8),
             ft.Row([
@@ -231,7 +231,7 @@ class LostItemsApp(
             ft.Divider(height=8),
             self.floorplan_grid_container,
             ft.Divider(height=8),
-            ft.Text("家具を並べる", size=14, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#ffffff"),
+            ft.Text("家具を並べる", size=14, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#0d5563"),
             ft.Text("家具を選んでから部屋（セル）をタップして配置", size=11, color=ft.Colors.GREY_600, italic=True),
             self.furniture_palette,
             ft.Divider(height=8),
@@ -264,8 +264,8 @@ class LostItemsApp(
                         ft.Tab(label="ランキング"),
                         ft.Tab(label="分析"),
                     ],
-                    indicator_color="#2d8a4e",
-                    label_color="#2d8a4e",
+                    indicator_color="#2e8b57",
+                    label_color="#2e8b57",
                     unselected_label_color=ft.Colors.GREY_600,
                 ),
                 ft.TabBarView(
@@ -282,7 +282,7 @@ class LostItemsApp(
 
         page.appbar = ft.AppBar(
             title=ft.Row([ft.Text("なくしもの探知機", weight=ft.FontWeight.BOLD, font_family="Playfair Display")], tight=True),
-            bgcolor="#4a90c2",
+            bgcolor="#0f7e8c",
             color=ft.Colors.WHITE,
             center_title=True,
             actions=[
@@ -297,7 +297,7 @@ class LostItemsApp(
         page.add(ft.Stack([
             ft.Container(expand=True, gradient=ft.LinearGradient(
                 begin=ft.Alignment.TOP_LEFT, end=ft.Alignment.BOTTOM_RIGHT,
-                colors=["#4a90c2", "#8ecfe8"],
+                colors=["#f8e6ce", "#9fd8e0"],
             )),
             ft.Container(expand=True, bgcolor=ft.Colors.with_opacity(0.15, ft.Colors.WHITE)),
             ft.SafeArea(expand=True, content=tabs),
