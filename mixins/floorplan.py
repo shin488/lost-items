@@ -19,6 +19,7 @@ class FloorplanMixin:
                 )
                 label = cell.get("room", "") if cell else ""
                 furn_names = [f.get("name", "") for f in cell.get("furniture", [])] if cell else []
+                cs = self.floorplan.get("cell_size", 80)
                 if furn_names:
                     display = ", ".join(furn_names[:3])
                     if len(furn_names) > 3:
@@ -42,25 +43,11 @@ class FloorplanMixin:
                     )
                 else:
                     inner = [ft.Text(label, size=12, weight=ft.FontWeight.BOLD, text_align=ft.TextAlign.CENTER)]
-                cs = self.floorplan.get("cell_size", 80)
                 stack_content = [
                     ft.Container(
                         content=ft.Column(inner, horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=1, tight=True),
                     ),
                 ]
-                if furn_names:
-                    # 家具が入っているセルには、誤って入れた家具を消せるよう「✕」を出す
-                    stack_content.append(
-                        ft.Container(
-                            content=ft.Text("✕", size=10, weight=ft.FontWeight.BOLD, color=ft.Colors.RED_400),
-                            width=24, height=24, padding=3,
-                            bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.RED_50),
-                            border=ft.Border.all(1, ft.Colors.RED_300),
-                            border_radius=99, alignment=ft.Alignment.CENTER, ink=True,
-                            tooltip="このセルの家具を削除",
-                            on_click=lambda e, rr=r, cc=c: self.delete_cell_furniture(rr, cc),
-                        )
-                    )
                 cont = ft.Container(
                     content=ft.Stack(stack_content, alignment=ft.Alignment.CENTER),
                     width=cs, height=int(cs * 0.75),
