@@ -325,7 +325,7 @@ class MemberTabTest(unittest.TestCase):
 
     def test_tabbar_fill_configuration_constructs(self):
         # 全タブが画面幅に収まる設定（スクロールなし・均等幅）で構築できること
-        labels = ["探す", "記録", "メンバー", "見つかった", "未解決", "間取り", "分析", "同期"]
+        labels = ["探す", "記録", "メンバー", "発見", "未解決", "間取り", "分析", "同期"]
         bar = ft.TabBar(
             tabs=[ft.Tab(label=x) for x in labels],
             scrollable=False,
@@ -390,6 +390,24 @@ class NotebookStyleTest(unittest.TestCase):
         self.assertTrue(p.exists())
         # 408px・品質72で圧縮後は十分小さい（従来195KB）
         self.assertLess(p.stat().st_size, 50_000)
+
+    def test_dialog_width_responsive(self):
+        from ui_components import dialog_width
+
+        class Wide:
+            width = 1280
+
+        class Phone:
+            width = 390
+
+        class Unknown:
+            width = 0
+
+        self.assertEqual(dialog_width(Wide(), 500), 500)
+        self.assertEqual(dialog_width(Phone(), 500), 334)
+        self.assertEqual(dialog_width(Phone(), 320), 320)
+        self.assertEqual(dialog_width(Unknown(), 500), 500)
+        self.assertEqual(dialog_width(None, 500), 500)
 
 
 class AnalysisPersonTrendTest(unittest.TestCase):

@@ -20,7 +20,7 @@ from constants import (
     SYNC_CONFIG_KEY,
     SYNC_WORKER_URL,
 )
-from ui_components import HAND_FONT
+from ui_components import HAND_FONT, dialog_width
 
 def _resolve_js_global():
     """ブラウザ/ワーカー共通のグローバル参照を得る（Workerには window が無い）。"""
@@ -647,21 +647,22 @@ class SyncMixin:
     # ---- 同期設定ダイアログ ----
     def show_sync_setup_dialog(self, e=None):
         cfg = self._sync_config()
+        dlg_w = dialog_width(getattr(self, "page", None), 320)
         url_input = ft.TextField(
             label="サーバーURL",
             hint_text="https://lost-items-sync.example.workers.dev",
             value=cfg.get("url") or SYNC_WORKER_URL or "",
-            width=320,
+            width=dlg_w,
         )
         household_input = ft.TextField(
             label="同期コード",
             hint_text="家族共通の識別コード",
             value=cfg.get("household") or uuid.uuid4().hex[:12],
-            width=320,
+            width=dlg_w,
         )
         pass_input = ft.TextField(
             label="合言葉", hint_text="家族だけが知っている合言葉",
-            password=True, width=320,
+            password=True, width=dlg_w,
         )
 
         def save(ev):
@@ -734,9 +735,10 @@ class SyncMixin:
         bundle = self._build_bundle()
         text_data = json.dumps(bundle, ensure_ascii=False, indent=2)
         filename = "lost-items-backup-" + datetime.now().strftime("%Y%m%d-%H%M") + ".json"
+        dlg_w = dialog_width(getattr(self, "page", None), 500)
         text_field = ft.TextField(
             value=text_data, multiline=True, min_lines=10, max_lines=20,
-            width=500, read_only=True,
+            width=dlg_w, read_only=True,
         )
         dlg = ft.AlertDialog(
             modal=True,
@@ -765,8 +767,9 @@ class SyncMixin:
         raise ValueError("JSONの形式が違います（バックアップファイルではありません）")
 
     def show_import_dialog(self, e):
+        dlg_w = dialog_width(getattr(self, "page", None), 500)
         text_field = ft.TextField(
-            multiline=True, min_lines=5, max_lines=15, width=500,
+            multiline=True, min_lines=5, max_lines=15, width=dlg_w,
             hint_text="バックアップJSONを貼り付け",
         )
 

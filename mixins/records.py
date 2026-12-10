@@ -22,6 +22,7 @@ from ui_components import (
     BADGE_WARN_BG,
     BADGE_WARN_INK,
     USER_FONT,
+    dialog_width,
 )
 
 
@@ -420,7 +421,7 @@ class RecordsMixin:
                 ], tight=True),
                 ft.Divider(height=4),
                 cat_list,
-            ], tight=True, spacing=8, width=350),
+            ], tight=True, spacing=8, width=dialog_width(getattr(self, "page", None), 350)),
             actions=[ft.TextButton("閉じる", on_click=close_dlg)],
         )
         e.page.show_dialog(dlg)

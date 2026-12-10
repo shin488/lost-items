@@ -14,6 +14,10 @@ cp pwa/manifest.json "$BUILD_DIR/manifest.json"
 # 2. Service worker
 cp pwa/service-worker.js "$BUILD_DIR/flutter_service_worker.js"
 
+# 2b. Cache version per deploy (forces PWAs to pick up the latest build)
+CACHE_VER=$(echo "${GITHUB_SHA:-local-$(date +%Y%m%d%H%M%S)}" | cut -c1-12)
+sed -i "s/lost-items-v[0-9]*/lost-items-${CACHE_VER}/" "$BUILD_DIR/flutter_service_worker.js"
+
 # 3. iOS/Android meta tags in <head>
 # Use the existing apple-touch-icon-192.png (iOS scales as needed)
 sed -i '/<\/title>/a\

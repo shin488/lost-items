@@ -37,6 +37,17 @@ CARD_SHADOW = ft.BoxShadow(
     spread_radius=0, blur_radius=8, color="#14000000", offset=ft.Offset(0, 2)
 )
 
+
+def dialog_width(page, desired):
+    """ダイアログ幅を現在の画面幅に合わせて上限を決める（スマホではみ出し防止）。"""
+    try:
+        w = float(getattr(page, "width", 0) or 0)
+    except Exception:
+        w = 0
+    if w <= 0:
+        return desired
+    return max(240, min(desired, int(w) - 56))
+
 # Flet 0.85 では Page.show_snack_bar が廃止されたため、互換シムを用意する
 if not hasattr(ft.Page, "show_snack_bar"):
     def _page_show_snack_bar(self, snack):

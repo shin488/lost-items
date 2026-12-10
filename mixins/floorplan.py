@@ -10,7 +10,7 @@ from constants import (
     FLOORPLAN_TEMPLATES,
     ROOM_NAME_PRESETS,
 )
-from ui_components import PAPER_BG, RULE_COLOR, INK_DARK, INK_TEAL, ACCENT_MUSTARD, USER_FONT
+from ui_components import PAPER_BG, RULE_COLOR, INK_DARK, INK_TEAL, ACCENT_MUSTARD, USER_FONT, dialog_width
 
 _ROOM_PALETTE = [
     (("リビング", "居間"), ("#fef9e7", "#d9a441")),
@@ -41,6 +41,15 @@ class FloorplanMixin:
     def build_floorplan_grid(self):
         rows = self.floorplan["rows"]
         cols = self.floorplan["cols"]
+        raw_cs = self.floorplan.get("cell_size", 80)
+        try:
+            page_w = float(getattr(self.page, "width", 0) or 0)
+        except Exception:
+            page_w = 0
+        disp_cs = raw_cs
+        if page_w > 0 and cols:
+            fit_cs = int((page_w - 72) // cols)
+            disp_cs = min(raw_cs, fit_cs) if fit_cs >= 54 else 54
         grid_rows = []
         for r in range(rows):
             row_cells = []
@@ -51,7 +60,7 @@ class FloorplanMixin:
                 )
                 label = cell.get("room", "") if cell else ""
                 furn_names = [f.get("name", "") for f in cell.get("furniture", [])] if cell else []
-                cs = self.floorplan.get("cell_size", 80)
+                cs = disp_cs
                 if furn_names:
                     display = ", ".join(furn_names[:3])
                     if len(furn_names) > 3:
@@ -64,7 +73,7 @@ class FloorplanMixin:
                     inner.append(
                         ft.Container(
                             content=ft.Text("✕", size=12, color=ft.Colors.RED_400, text_align=ft.TextAlign.CENTER),
-                            width=max(24, cs - 12), height=20,
+                            width=max(24, cs - 12), height=30,
                             alignment=ft.Alignment.CENTER,
                             bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.RED_50),
                             border=ft.Border.all(1, ft.Colors.RED_200),
@@ -107,7 +116,12 @@ class FloorplanMixin:
                 )
                 row_cells.append(cont)
             grid_rows.append(ft.Row(row_cells, spacing=3, alignment=ft.MainAxisAlignment.CENTER))
-        self.floorplan_grid_container.controls = grid_rows
+        controls = grid_rows
+        if page_w > 0 and cols and cols * disp_cs + (cols - 1) * 3 > page_w - 72:
+            controls = [
+                ft.Text("横にスクロールできます", size=11, color=ft.Colors.GREY_600, italic=True)
+            ] + grid_rows
+        self.floorplan_grid_container.controls = controls
         self.floorplan_grid_container.update()
 
     def build_furniture_palette(self):
@@ -340,7 +354,7 @@ class FloorplanMixin:
             [
                 ft.Container(
                     content=ft.Text(r, size=11, font_family=USER_FONT),
-                    padding=ft.Padding.only(left=8, right=8, top=4, bottom=4),
+                    padding=ft.Padding.only(left=8, right=8, top=7, bottom=7),
                     bgcolor=ft.Colors.AMBER_100,
                     border=ft.Border.all(1, ft.Colors.AMBER_200),
                     border_radius=8,
@@ -369,7 +383,7 @@ class FloorplanMixin:
                                 ft.Text(spot, size=11, font_family=USER_FONT),
                                 ft.Text("✕", size=10, color=ft.Colors.RED_400),
                             ], spacing=2),
-                            padding=ft.Padding.only(left=8, right=6, top=4, bottom=4),
+                            padding=ft.Padding.only(left=8, right=6, top=7, bottom=7),
                             bgcolor=ft.Colors.AMBER_100,
                             border_radius=8,
                             on_click=lambda e, f=fi, s=si: delete_spot(f, s),
@@ -529,7 +543,7 @@ class FloorplanMixin:
                     ft.TextButton("＋家具を追加", on_click=add_furniture_dialog),
                 ]),
                 furniture_list,
-            ], tight=True, spacing=8, width=350, scroll=ft.ScrollMode.AUTO),
+            ], tight=True, spacing=8, width=dialog_width(getattr(self, "page", None), 350), scroll=ft.ScrollMode.AUTO),
             actions=[
                 ft.FilledButton("保存", on_click=save_cell),
                 ft.TextButton("キャンセル", on_click=lambda e: setattr(dlg, 'open', False) or dlg.update()),
@@ -730,7 +744,7 @@ class FloorplanMixin:
                 ft.Text("↑↓で並べ替え、✕で削除（既存の配置は消えません）",
                         size=11, color=ft.Colors.GREY_600),
                 list_col,
-            ], tight=True, spacing=6, width=320, scroll=ft.ScrollMode.AUTO),
+            ], tight=True, spacing=6, width=dialog_width(getattr(self, "page", None), 320), scroll=ft.ScrollMode.AUTO),
             actions=[
                 ft.TextButton("初期に戻す", on_click=reset_default),
                 ft.TextButton(
@@ -935,7 +949,7 @@ class FloorplanMixin:
         dlg = ft.AlertDialog(
             modal=True,
             title=path_text,
-            content=ft.Column([content_area], tight=True, spacing=8, width=320),
+            content=ft.Column([content_area], tight=True, spacing=8, width=dialog_width(getattr(self, "page", None), 320)),
             actions=[ft.TextButton("キャンセル", on_click=lambda ev: setattr(dlg, 'open', False) or dlg.update())],
         )
         self.page.show_dialog(dlg)
