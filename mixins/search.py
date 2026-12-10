@@ -170,7 +170,7 @@ class SearchMixin:
                 padding=10,
                 bgcolor=PAPER_ALT_BG if is_top else PAPER_BG,
                 border_color=RULE_COLOR,
-                border_radius=8,
+                border_radius=12,
                 accent_color=INK_TEAL if is_top else RULE_COLOR,
             )
             rc.append(card)

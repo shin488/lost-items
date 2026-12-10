@@ -201,7 +201,7 @@ class LostItemsApp(
                         [
                             ft.Column(
                                 controls,
-                                spacing=12,
+                                spacing=16,
                                 col={"xs": 12, "sm": 11, "md": 9, "lg": 7, "xl": 6},
                             )
                         ],
@@ -511,7 +511,7 @@ class LostItemsApp(
                     ], spacing=4, tight=True),
                     padding=ft.Padding.symmetric(horizontal=12, vertical=4),
                     bgcolor=ft.Colors.with_opacity(0.92, "#f2d492"),
-                    border_radius=8,
+                    border_radius=12,
                     rotate=ft.Rotate(angle=-0.015),
                 ),
             ], tight=True),
@@ -526,7 +526,13 @@ class LostItemsApp(
         for _i in range(28):
             _f = _i / 28
             _w = 1 / 28
-            _rule_colors += ["#fdf8ec", "#fdf8ec", "#f0e5cd", "#f0e5cd"]
+            _t = _i / 27
+            _line = "#%02x%02x%02x" % (
+                round(238 + (247 - 238) * _t),
+                round(227 + (239 - 227) * _t),
+                round(203 + (219 - 203) * _t),
+            )
+            _rule_colors += ["#fdf8ec", "#fdf8ec", _line, _line]
             _rule_stops += [_f, _f + _w * 0.92, _f + _w * 0.92, _f + _w]
         _rule_colors[-1] = "#fdf8ec"
         paper_gradient = ft.LinearGradient(

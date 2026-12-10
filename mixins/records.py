@@ -22,6 +22,7 @@ from ui_components import (
     BADGE_WARN_BG,
     BADGE_WARN_INK,
     USER_FONT,
+    HAND_FONT,
     dialog_width,
 )
 
@@ -644,7 +645,7 @@ class RecordsMixin:
         total = len(self.records)
         rc = [
             ft.Column([
-                ft.Text("よくなくした物ランキング", size=22, weight=ft.FontWeight.BOLD, color=INK_TEAL),
+                ft.Text("よくなくした物ランキング", size=20, font_family=HAND_FONT, color=INK_TEAL),
                 ft.Text(f"全 {total} 件の記録", size=12, color=INK_MUTED, italic=True),
             ], spacing=2),
             ft.Divider(height=8, color=RULE_COLOR),

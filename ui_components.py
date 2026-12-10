@@ -84,7 +84,7 @@ def make_card(
     padding=16,
     bgcolor=None,
     border_color=None,
-    border_radius=8,
+    border_radius=12,
     accent_color=None,
     margin=None,
 ):

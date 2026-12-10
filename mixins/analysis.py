@@ -135,7 +135,7 @@ class AnalysisMixin:
         sections.append(make_card(ft.Column([cal_header, cal_grid], spacing=8), padding=14, accent_color=INK_TEAL))
 
         sections.append(ft.Divider(height=16, color=RULE_COLOR))
-        sections.append(ft.Text("解決状況分析", size=18, weight=ft.FontWeight.BOLD, color=INK_TEAL))
+        sections.append(ft.Text("解決状況分析", size=20, font_family=HAND_FONT, color=INK_TEAL))
         sections.append(ft.Divider(height=8, color=RULE_COLOR))
 
         resolved_records = [r for r in records if r.get("resolved")]
@@ -280,7 +280,7 @@ class AnalysisMixin:
 
         if loc_rooms:
             sections.append(ft.Divider(height=16))
-            sections.append(ft.Text("スポット分析", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800))
+            sections.append(ft.Text("スポット分析", size=20, font_family=HAND_FONT, color=INK_TEAL))
             sections.append(ft.Divider(height=8))
             sections.append(ft.Text("部屋別", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_700))
             for room, cnt in loc_rooms.most_common(5):
@@ -326,7 +326,7 @@ class AnalysisMixin:
         ordered_persons += [m for m in registered if m not in ordered_persons]
         if ordered_persons:
             sections.append(ft.Divider(height=16))
-            sections.append(ft.Text("人別（なくした人）の傾向", size=18, weight=ft.FontWeight.BOLD, color=INK_TEAL))
+            sections.append(ft.Text("人別（なくした人）の傾向", size=20, font_family=HAND_FONT, color=INK_TEAL))
             sections.append(ft.Text("検索で人を選ぶと、その人の癖に合わせて予測します",
                                     size=11, color=INK_MUTED, italic=True))
             sections.append(ft.Divider(height=8))
