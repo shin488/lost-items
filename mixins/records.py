@@ -8,11 +8,34 @@ from ui_components import make_tappable_btn
 
 
 class RecordsMixin:
+    def _sync_found_buttons(self):
+        yes_btn = getattr(self, "found_yes_btn", None)
+        no_btn = getattr(self, "found_no_btn", None)
+        if yes_btn is None or no_btn is None:
+            return
+        is_found = (self.found_flag == "はい")
+        active_style = ft.ButtonStyle(bgcolor="#0f7e8c", color=ft.Colors.WHITE)
+        inactive_style = ft.ButtonStyle(
+            bgcolor=ft.Colors.with_opacity(0.85, ft.Colors.WHITE),
+            color="#0d5563",
+            side=ft.BorderSide(1, ft.Colors.TEAL_200),
+        )
+        yes_btn.style = active_style if is_found else inactive_style
+        no_btn.style = inactive_style if is_found else active_style
+        for btn in (yes_btn, no_btn):
+            try:
+                if getattr(btn, "page", None):
+                    btn.update()
+            except Exception:
+                pass
+
     def _set_found(self, val):
         self.found_flag = val
-        if self.found_loc_container is not None:
+        if getattr(self, "found_loc_container", None) is not None:
             self.found_loc_container.visible = (val == "はい")
-            self.found_loc_container.update()
+            if getattr(self.found_loc_container, "page", None):
+                self.found_loc_container.update()
+        self._sync_found_buttons()
 
     def on_add_record(self, e):
         name = self.name_ref.current.value.strip()
@@ -71,6 +94,11 @@ class RecordsMixin:
         self.date_ref.current.value = datetime.now().strftime("%Y-%m-%d")
         self.location_ref.current.value = ""
         self.found_flag = "いいえ"
+        if getattr(self, "found_loc_container", None) is not None:
+            self.found_loc_container.visible = False
+            if getattr(self.found_loc_container, "page", None):
+                self.found_loc_container.update()
+        self._sync_found_buttons()
         self.name_ref.current.update()
         self.category_ref.current.update()
         self.date_ref.current.update()
@@ -274,7 +302,7 @@ class RecordsMixin:
 
     def show_category_dialog(self, e):
         cats = self.categories[:]
-        cat_input = ft.TextField(label="新しいカテゴリ名", hint_text="例: 充電器", width=300)
+        cat_input = ft.TextField(label="新しいカテゴリ名", hint_text="例: 充電器", expand=True)
         cat_list = ft.Column(spacing=4)
 
         def refresh_cat_ui():
@@ -375,13 +403,17 @@ class RecordsMixin:
             trailing_btns.append(make_tappable_btn("削除",
                 lambda e, rid=rid, n=r.get("name", ""): self.confirm_delete(rid, n),
                 color=ft.Colors.RED_400))
-            card = ft.Card(
-                ft.ListTile(
-                    title=ft.Text(r.get("name", ""), weight=ft.FontWeight.W_500),
-                    subtitle=ft.Text(subtitle, size=13),
-                    trailing=ft.Row(trailing_btns, spacing=2),
-                ),
-                margin=3,
+            card = ft.Container(
+                content=ft.Column([
+                    ft.Text(r.get("name", ""), size=15, weight=ft.FontWeight.W_600, color="#1a1a2e"),
+                    ft.Text(subtitle, size=13, color=ft.Colors.GREY_700),
+                    ft.Row(trailing_btns, spacing=4, run_spacing=4, wrap=True, alignment=ft.MainAxisAlignment.END),
+                ], spacing=4, tight=True),
+                padding=ft.Padding.symmetric(horizontal=12, vertical=10),
+                bgcolor=ft.Colors.with_opacity(0.92, ft.Colors.WHITE),
+                border=ft.Border.all(1, ft.Colors.AMBER_100),
+                border_radius=10,
+                margin=ft.Margin.only(bottom=6),
             )
             if resolved:
                 found_cards.append(card)
@@ -390,10 +422,10 @@ class RecordsMixin:
 
         children = []
         if found_cards:
-            children.append(ft.Text("見つかったもの", size=16, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color=ft.Colors.WHITE))
+            children.append(ft.Text("見つかったもの", size=16, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#0d5563"))
             children.extend(found_cards)
         if lost_cards:
-            children.append(ft.Text("まだ見つかっていないもの", size=16, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color=ft.Colors.WHITE))
+            children.append(ft.Text("まだ見つかっていないもの", size=16, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#0d5563"))
             children.extend(lost_cards)
         self.history_container.controls = children
 
@@ -414,7 +446,7 @@ class RecordsMixin:
         name_counts = Counter(r.get("name", "") for r in self.records if r.get("name", "")).most_common()
         total = len(self.records)
         rc = [
-            ft.Text("よくなくした物ランキング", size=18, weight=ft.FontWeight.BOLD, color="#ffffff", font_family="Playfair Display"),
+            ft.Text("よくなくした物ランキング", size=18, weight=ft.FontWeight.BOLD, color="#0d5563", font_family="Playfair Display"),
             ft.Text(f"全 {total} 件の記録", size=12, color=ft.Colors.GREY_600, italic=True),
             ft.Divider(height=8),
         ]

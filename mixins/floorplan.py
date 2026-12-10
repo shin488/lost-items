@@ -48,7 +48,7 @@ class FloorplanMixin:
                     inner.append(
                         ft.Container(
                             content=ft.Text("✕", size=12, color=ft.Colors.RED_400, text_align=ft.TextAlign.CENTER),
-                            width=cs, height=20,
+                            width=max(24, cs - 12), height=20,
                             alignment=ft.Alignment.CENTER,
                             bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.RED_50),
                             border=ft.Border.all(1, ft.Colors.RED_200),
@@ -58,7 +58,16 @@ class FloorplanMixin:
                         )
                     )
                 else:
-                    inner = [ft.Text(label, size=12, weight=ft.FontWeight.BOLD, text_align=ft.TextAlign.CENTER)]
+                    inner = [
+                        ft.Text(
+                            label,
+                            size=11,
+                            weight=ft.FontWeight.BOLD,
+                            text_align=ft.TextAlign.CENTER,
+                            max_lines=2,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        )
+                    ]
                 stack_content = [
                     ft.Container(
                         content=ft.Column(inner, horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=1, tight=True),

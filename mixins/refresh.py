@@ -52,14 +52,16 @@ class RefreshMixin:
         for name in unique:
             chip = ft.Container(
                 content=ft.Text(name, size=13),
-                padding=8,
+                padding=ft.Padding.symmetric(horizontal=10, vertical=6),
                 bgcolor=ft.Colors.AMBER_100,
                 border_radius=12,
                 on_click=lambda e, n=name: self.search_from_history(n),
                 ink=True,
             )
-            chips.append(ft.Row([chip], tight=True))
-        self.chips_container.controls = chips
+            chips.append(chip)
+        self.chips_container.controls = (
+            [ft.Row(chips, wrap=True, spacing=6, run_spacing=6)] if chips else []
+        )
 
     def _update_all(self):
         self.chips_container.update()

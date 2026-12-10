@@ -2,9 +2,14 @@ import flet as ft
 
 
 def make_bar(pct, color):
-    inner = ft.Container(height=8, width=f"{pct}%", bgcolor=color, border_radius=4)
-    outer = ft.Container(height=8, bgcolor=ft.Colors.AMBER_100, border_radius=4)
-    return ft.Stack([outer, inner])
+    ratio = max(0.0, min(1.0, float(pct) / 100.0))
+    return ft.ProgressBar(
+        value=ratio,
+        color=color,
+        bgcolor=ft.Colors.AMBER_100,
+        bar_height=8,
+        border_radius=4,
+    )
 
 
 def make_tappable_btn(label, on_click, color=None):

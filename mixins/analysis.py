@@ -19,7 +19,7 @@ class AnalysisMixin:
 
     def _build_analysis_sections(self, records):
         if not records:
-            self.analysis_container.controls = [
+            return [
                 ft.Container(
                     ft.Column([
                         ft.Text("まだデータがありません", color=ft.Colors.TEAL_700),
@@ -28,10 +28,6 @@ class AnalysisMixin:
                     padding=20, alignment=ft.Alignment.CENTER,
                 ),
             ]
-            self.analysis_progress.visible = False
-            self.analysis_container.update()
-            self.analysis_progress.update()
-            return
 
         sections = []
 
