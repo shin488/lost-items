@@ -60,6 +60,8 @@ class LostItemsApp(
         self.floorplan.setdefault("cell_size", 80)
         if storage.migrate_floorplan_cells(self.floorplan.get("cells", [])):
             storage.save_floorplan(self.floorplan)
+        if self._clean_empty_floorplan_cells():
+            storage.save_floorplan(self.floorplan)
         self.search_val = ""
         self.search_cat = ""
         self.results = None

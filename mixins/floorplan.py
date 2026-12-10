@@ -112,6 +112,7 @@ class FloorplanMixin:
             return
         count = len(cell["furniture"])
         cell["furniture"] = []
+        self._drop_cell_if_empty(cell)
         storage.save_floorplan(self.floorplan)
         self._cell_tap_guard_ts = time.time()
         self.build_floorplan_grid()
@@ -121,7 +122,7 @@ class FloorplanMixin:
         cells = self.floorplan.setdefault("cells", [])
         cell = next((x for x in cells if x.get("r") == r and x.get("c") == c), None)
         if cell is None:
-            cell = {"r": r, "c": c, "room": "部屋", "furniture": []}
+            cell = {"r": r, "c": c, "room": "", "furniture": []}
             cells.append(cell)
         furniture = cell.setdefault("furniture", [])
         if any(f.get("name") == name for f in furniture):
@@ -129,6 +130,27 @@ class FloorplanMixin:
         furniture.append({"name": name, "spots": []})
         storage.save_floorplan(self.floorplan)
         self.build_floorplan_grid()
+
+    def _drop_cell_if_empty(self, cell):
+        """家具がなく、部屋名も未設定（または自動の「部屋」）のセルは削除して空白に戻す。"""
+        if not cell or cell.get("furniture"):
+            return
+        if (cell.get("room") or "").strip() not in ("", "部屋"):
+            return
+        cells = self.floorplan.get("cells", [])
+        self.floorplan["cells"] = [x for x in cells if x is not cell]
+
+    def _clean_empty_floorplan_cells(self):
+        """保存済みデータから、家具も部屋名もない空セル（自動「部屋」含む）を取り除く。"""
+        cells = self.floorplan.get("cells", [])
+        kept = [
+            x for x in cells
+            if x.get("furniture") or (x.get("room") or "").strip() not in ("", "部屋")
+        ]
+        if len(kept) != len(cells):
+            self.floorplan["cells"] = kept
+            return True
+        return False
 
     def delete_cell_furniture(self, r, c, name):
         cell = next((x for x in self.floorplan.get("cells", []) if x.get("r") == r and x.get("c") == c), None)
@@ -138,6 +160,7 @@ class FloorplanMixin:
         kept = [f for f in furniture if f.get("name") != name]
         if len(kept) != len(furniture):
             cell["furniture"] = kept
+            self._drop_cell_if_empty(cell)
             storage.save_floorplan(self.floorplan)
             self.build_floorplan_grid()
 
@@ -207,6 +230,7 @@ class FloorplanMixin:
             cell = find_cell()
             if cell and fi < len(cell.get("furniture", [])):
                 cell["furniture"].pop(fi)
+                self._drop_cell_if_empty(cell)
                 storage.save_floorplan(self.floorplan)
                 rebuild_furniture_ui()
 
@@ -230,7 +254,7 @@ class FloorplanMixin:
                 cell = find_cell()
                 if not cell:
                     self.floorplan["cells"].append({
-                        "r": r, "c": c, "room": room_input.value.strip() or "部屋", "furniture": []
+                        "r": r, "c": c, "room": room_input.value.strip() or "", "furniture": []
                     })
                     cell = self.floorplan["cells"][-1]
                 cell.setdefault("furniture", []).append({"name": name, "spots": []})
