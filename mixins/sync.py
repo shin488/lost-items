@@ -98,9 +98,17 @@ def build_bundle(data, exported_at=None, payload_updated_at=None):
 class SyncMixin:
     # ---- 設定 ----
     def _sync_config(self):
-        return storage.load_sync_config(getattr(self, "page", None))
+        # JSコールバック内では client_storage へのアクセス（セッション文脈）が
+        # 効かない場合があるため、メモリ内キャッシュを優先する
+        cached = getattr(self, "_sync_cfg_cache", None)
+        if cached is not None:
+            return dict(cached)
+        cfg = storage.load_sync_config(getattr(self, "page", None))
+        self._sync_cfg_cache = dict(cfg)
+        return cfg
 
     def _save_sync_config(self, cfg):
+        self._sync_cfg_cache = dict(cfg)
         storage.save_sync_config(cfg, getattr(self, "page", None))
 
     def _sync_configured(self, cfg=None):
@@ -330,7 +338,22 @@ class SyncMixin:
                     return
                 finished.append(True)
                 _release_proxies()
-                on_done(status, data, err)
+                # JSコールバック内では Flet のページコンテキストが外れているため復元する
+                token = None
+                try:
+                    from flet.controls.context import _context_page
+
+                    token = _context_page.set(getattr(self, "page", None))
+                except Exception:
+                    token = None
+                try:
+                    on_done(status, data, err)
+                finally:
+                    if token is not None:
+                        try:
+                            _context_page.reset(token)
+                        except Exception:
+                            pass
 
             def _load(*_args):
                 try:
