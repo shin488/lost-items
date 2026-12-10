@@ -10,10 +10,23 @@ import storage
 from constants import BACKUP_SCHEMA, SYNC_WORKER_URL
 from ui_components import HAND_FONT
 
-try:
-    from js import window as _js_window
-except Exception:
-    _js_window = None
+def _resolve_js_global():
+    """ブラウザ/ワーカー共通のグローバル参照を得る（Workerには window が無い）。"""
+    try:
+        import js as _js_module
+    except Exception:
+        return None
+    for _name in ("globalThis", "self", "window"):
+        try:
+            _val = getattr(_js_module, _name)
+        except Exception:
+            continue
+        if _val is not None:
+            return _val
+    return None
+
+
+_js_window = _resolve_js_global()
 
 
 def _now_str():
@@ -85,10 +98,10 @@ def build_bundle(data, exported_at=None, payload_updated_at=None):
 class SyncMixin:
     # ---- 設定 ----
     def _sync_config(self):
-        return storage.load_sync_config()
+        return storage.load_sync_config(getattr(self, "page", None))
 
     def _save_sync_config(self, cfg):
-        storage.save_sync_config(cfg)
+        storage.save_sync_config(cfg, getattr(self, "page", None))
 
     def _sync_configured(self, cfg=None):
         cfg = cfg if cfg is not None else self._sync_config()
@@ -151,7 +164,7 @@ class SyncMixin:
         if getattr(self, "_hooks_installed", False):
             return
         self._hooks_installed = True
-        self._deleted_ids = storage.load_deleted_ids()
+        self._deleted_ids = storage.load_deleted_ids(getattr(self, "page", None))
         self._rec_baseline = {
             r.get("id"): record_signature(r)
             for r in self.records if r.get("id")
@@ -172,7 +185,7 @@ class SyncMixin:
                 self._rec_baseline = baseline
                 if tomb != self._deleted_ids:
                     self._deleted_ids = tomb
-                    storage.save_deleted_ids(tomb)
+                    storage.save_deleted_ids(tomb, getattr(self, "page", None))
                 self._note_local_mutation()
             return orig_save_records(page, records)
 
@@ -261,7 +274,7 @@ class SyncMixin:
             if settings_data.get("furniture_palette"):
                 self.furniture_palette_names = list(settings_data["furniture_palette"])
             storage.save_records(self.page, self.records)
-            storage.save_deleted_ids(tomb)
+            storage.save_deleted_ids(tomb, getattr(self, "page", None))
             if getattr(self, "categories", None):
                 storage.save_categories(self.categories)
             storage.save_members(getattr(self, "members", []))
@@ -557,7 +570,7 @@ class SyncMixin:
         )
 
         def do_restore(bundle):
-            storage.save_backup_snapshot(self._build_bundle())
+            storage.save_backup_snapshot(self._build_bundle(), getattr(self, "page", None))
             self._apply_bundle(bundle, mode="replace")
             self._sync_snack(
                 f"復元しました（記録 {len(getattr(self, 'records', []))}件）。"
@@ -606,14 +619,14 @@ class SyncMixin:
                 self._sync_snack(f"インポートエラー: {ex}", ok=False)
 
         def restore_snapshot(ev):
-            snap = storage.load_backup_snapshot()
+            snap = storage.load_backup_snapshot(getattr(self, "page", None))
             self._close_dialog(dlg)
             if snap:
                 self._apply_bundle(snap, mode="replace")
                 self._sync_snack("インポート前の状態に戻しました")
 
         actions = []
-        if storage.load_backup_snapshot():
+        if storage.load_backup_snapshot(getattr(self, "page", None)):
             actions.append(ft.TextButton("インポート前の状態に戻す", on_click=restore_snapshot))
         actions += [
             ft.TextButton("キャンセル", on_click=lambda ev: self._close_dialog(dlg)),

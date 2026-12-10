@@ -72,30 +72,65 @@ def save_members(members):
     _ls_set(MEMBERS_KEY, json.dumps(members, ensure_ascii=False))
 
 
-def load_sync_config():
+def _cs_get(page, key):
+    if page is None:
+        return None
+    try:
+        return page.client_storage.get(key)
+    except Exception:
+        return None
+
+
+def _cs_set(page, key, value):
+    if page is None:
+        return False
+    try:
+        page.client_storage.set(key, value)
+        return True
+    except Exception:
+        return False
+
+
+def load_sync_config(page=None):
     raw = _ls_get(SYNC_CONFIG_KEY)
+    data = None
     if raw:
         try:
-            cfg = json.loads(raw)
-            if isinstance(cfg, dict):
-                return {
-                    "url": (cfg.get("url") or "").strip(),
-                    "household": (cfg.get("household") or "").strip(),
-                    "pass_hash": (cfg.get("pass_hash") or "").strip(),
-                    "last_sync_at": cfg.get("last_sync_at") or "",
-                    "revision": cfg.get("revision") or 0,
-                    "updated_at": cfg.get("updated_at") or "",
-                }
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                data = parsed
         except Exception:
             pass
+    if data is None:
+        cs = _cs_get(page, SYNC_CONFIG_KEY)
+        if isinstance(cs, dict):
+            data = cs
+        elif isinstance(cs, str) and cs:
+            try:
+                parsed = json.loads(cs)
+                if isinstance(parsed, dict):
+                    data = parsed
+            except Exception:
+                pass
+    if data is not None:
+        return {
+            "url": (data.get("url") or "").strip(),
+            "household": (data.get("household") or "").strip(),
+            "pass_hash": (data.get("pass_hash") or "").strip(),
+            "last_sync_at": data.get("last_sync_at") or "",
+            "revision": data.get("revision") or 0,
+            "updated_at": data.get("updated_at") or "",
+        }
     return {"url": "", "household": "", "pass_hash": "", "last_sync_at": "", "revision": 0, "updated_at": ""}
 
 
-def save_sync_config(cfg):
-    _ls_set(SYNC_CONFIG_KEY, json.dumps(cfg, ensure_ascii=False))
+def save_sync_config(cfg, page=None):
+    if _ls_set(SYNC_CONFIG_KEY, json.dumps(cfg, ensure_ascii=False)):
+        return True
+    return _cs_set(page, SYNC_CONFIG_KEY, cfg)
 
 
-def load_deleted_ids():
+def load_deleted_ids(page=None):
     raw = _ls_get(DELETED_IDS_KEY)
     if raw:
         try:
@@ -104,27 +139,54 @@ def load_deleted_ids():
                 return [str(i) for i in ids]
         except Exception:
             pass
+    cs = _cs_get(page, DELETED_IDS_KEY)
+    if isinstance(cs, list):
+        return [str(i) for i in cs]
+    if isinstance(cs, str) and cs:
+        try:
+            ids = json.loads(cs)
+            if isinstance(ids, list):
+                return [str(i) for i in ids]
+        except Exception:
+            pass
     return []
 
 
-def save_deleted_ids(ids):
-    _ls_set(DELETED_IDS_KEY, json.dumps(list(ids), ensure_ascii=False))
+def save_deleted_ids(ids, page=None):
+    ids = list(ids)
+    if _ls_set(DELETED_IDS_KEY, json.dumps(ids, ensure_ascii=False)):
+        return True
+    return _cs_set(page, DELETED_IDS_KEY, ids)
 
 
-def load_backup_snapshot():
+def load_backup_snapshot(page=None):
     raw = _ls_get(BACKUP_SNAPSHOT_KEY)
+    data = None
     if raw:
         try:
-            data = json.loads(raw)
-            if isinstance(data, dict) and "data" in data:
-                return data
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict) and "data" in parsed:
+                data = parsed
         except Exception:
             pass
-    return None
+    if data is None:
+        cs = _cs_get(page, BACKUP_SNAPSHOT_KEY)
+        if isinstance(cs, dict) and "data" in cs:
+            data = cs
+        elif isinstance(cs, str) and cs:
+            try:
+                parsed = json.loads(cs)
+                if isinstance(parsed, dict) and "data" in parsed:
+                    data = parsed
+            except Exception:
+                pass
+    return data
 
 
-def save_backup_snapshot(bundle):
-    _ls_set(BACKUP_SNAPSHOT_KEY, json.dumps(bundle, ensure_ascii=False))
+def save_backup_snapshot(bundle, page=None):
+    if _ls_set(BACKUP_SNAPSHOT_KEY, json.dumps(bundle, ensure_ascii=False)):
+        return True
+    return _cs_set(page, BACKUP_SNAPSHOT_KEY, bundle)
 
 
 def load_floorplan():
