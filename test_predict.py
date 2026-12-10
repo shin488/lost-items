@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timedelta
 
 from constants import DEFAULT_TENDENCIES, LOC_SIM_THRESHOLD
 from predict import (
@@ -7,6 +8,7 @@ from predict import (
     build_item_loc_graph,
     build_loc_sim_graph,
     unified_predict,
+    name_match_score,
 )
 
 
@@ -138,6 +140,82 @@ class TestUnifiedPredict(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0][0], "机の上")
         self.assertIn("直接一致", ctx)
+
+
+class TestNameMatchScore(unittest.TestCase):
+    def test_tiers(self):
+        self.assertEqual(name_match_score("財布", "財布"), 3.0)          # 完全一致
+        self.assertEqual(name_match_score("スマホ", "スマートフォン"), 2.5)  # 別名
+        self.assertEqual(name_match_score("イヤホン", "イヤフォン"), 2.5)   # 別名
+        self.assertEqual(name_match_score("財布", "財布ケース"), 2.0)     # 前方一致
+        self.assertEqual(name_match_score("財布", "私の財布入れ"), 1.0)    # 部分一致
+        self.assertEqual(name_match_score("財布", "鍵"), 0.0)
+        self.assertEqual(name_match_score("", "財布"), 0.0)
+
+    def test_typo_similarity_is_weak(self):
+        s = name_match_score("スマートフォン", "スマフォン")
+        self.assertGreater(s, 0.0)
+        self.assertLess(s, 1.0)
+
+
+class TestUnifiedPredictV2(unittest.TestCase):
+    def test_alias_name_is_direct_seed(self):
+        records = [make_record("スマートフォン", "寝室 > 布団 > 隙間")] * 2
+        results, ctx = unified_predict("スマホ", records, None)
+        self.assertEqual(results[0][0], "寝室 > 布団 > 隙間")
+        self.assertTrue(results[0][3])
+        self.assertIn("直接一致", ctx)
+
+    def test_exact_match_dominates_substring_volume(self):
+        # 完全一致の記録が少なくても、部分一致アイテムの大量記録より優先される
+        records = (
+            [make_record("財布", "カバンの中")] * 2
+            + [make_record("財布ケース", "机の上")] * 6
+        )
+        results, _ctx = unified_predict("財布", records, None)
+        self.assertEqual(results[0][0], "カバンの中")
+
+    def test_hierarchical_backoff_aggregates_same_room(self):
+        # スポット違いに分散しても同じ部屋に集中していれば、その部屋が上位に来る
+        records = (
+            [make_record("財布", "リビング > ソファ > 隙間")] * 2
+            + [make_record("財布", "リビング > ソファ > クッションの下")] * 2
+            + [make_record("財布", "キッチン > テーブル")] * 3
+        )
+        results, _ctx = unified_predict("財布", records, None)
+        self.assertTrue(results[0][0].startswith("リビング"))
+
+    def test_recency_recent_location_wins(self):
+        now = datetime.now()
+        old = (now - timedelta(days=200)).strftime("%Y-%m-%d %H:%M")
+        recent = (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M")
+        records = (
+            [make_record("財布", "机の上", found_date=old)] * 5
+            + [make_record("財布", "カバンの中", found_date=recent)]
+        )
+        results, _ctx = unified_predict("財布", records, None)
+        self.assertEqual(results[0][0], "カバンの中")
+
+    def test_floorplan_candidate_from_known_room(self):
+        records = [make_record("財布", "リビング > テーブル")]
+        floorplan = {"cells": [
+            {"r": 0, "c": 0, "room": "リビング", "furniture": [
+                {"name": "テーブル", "spots": []},
+                {"name": "本棚", "spots": []},
+            ]},
+            {"r": 0, "c": 1, "room": "キッチン", "furniture": [
+                {"name": "冷蔵庫", "spots": []},
+            ]},
+        ]}
+        results, _ctx = unified_predict("財布", records, None, floorplan=floorplan)
+        locs = [r[0] for r in results]
+        # 既知の部屋（リビング）の未記録家具は候補に出る
+        self.assertIn("リビング > 本棚", locs)
+        # 記録の無い部屋の家具は出ない
+        self.assertNotIn("キッチン > 冷蔵庫", locs)
+        # 間取りを渡さなければ候補は増えない
+        plain, _ = unified_predict("財布", records, None)
+        self.assertNotIn("リビング > 本棚", [r[0] for r in plain])
 
 
 if __name__ == "__main__":

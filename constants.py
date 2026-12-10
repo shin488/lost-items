@@ -136,3 +136,24 @@ DOW_WEIGHTS = {0: 1.0, 1: 0.5, 6: 0.5}
 DOW_OTHER = 0.2
 HOUR_SIGMA_SQ = 18
 RELATED_SCORE_THRESHOLD = 0.01
+
+# --- 予測ロジック v2（名前マッチ段階化・階層バックオフ・直接証拠とグラフ伝搬の融合） ---
+NAME_ALIASES = {
+    "スマホ": ["スマートフォン", "携帯電話"],
+    "イヤホン": ["イヤフォン"],
+    "鍵": ["カギ"],
+    "眼鏡": ["メガネ"],
+    "傘": ["アンブレラ"],
+    "財布": ["ウォレット"],
+}
+MATCH_EXACT = 3.0       # 完全一致
+MATCH_ALIAS = 2.5       # 別名（表記ゆれ）一致
+MATCH_PREFIX = 2.0      # 前方一致（長財布 ⇄ 財布 など）
+MATCH_SUBSTRING = 1.0   # 部分一致
+PREDICT_SIM_FLOOR = 0.65  # 類似度シードを許す最低ライン（SequenceMatcher）
+PREDICT_DIRECT_WEIGHT = 0.75  # 直接証拠（階層バックオフ）の重み
+PREDICT_RWR_WEIGHT = 0.25     # グラフ伝搬（RWR）の重み
+BACKOFF_FULL_WEIGHT = 0.35    # 場所全体の一致
+BACKOFF_RF_WEIGHT = 0.35      # 部屋＞家具の一致
+BACKOFF_ROOM_WEIGHT = 0.30    # 部屋のみの一致
+FLOORPLAN_CANDIDATE_LIMIT = 5  # 間取り由来の追加候補の上限

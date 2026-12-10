@@ -16,7 +16,8 @@ class SearchMixin:
         self.search_loading = True
         self.refresh()
         self.results, self.search_context_info = predict.unified_predict(
-            name, self.records, self.search_cat
+            name, self.records, self.search_cat,
+            floorplan=getattr(self, "floorplan", None),
         )
         self.search_loading = False
         self.tabs.selected_index = 0
@@ -34,7 +35,8 @@ class SearchMixin:
         self.search_loading = True
         self.refresh()
         self.results, self.search_context_info = predict.unified_predict(
-            q, self.records, self.search_cat
+            q, self.records, self.search_cat,
+            floorplan=getattr(self, "floorplan", None),
         )
         self.search_loading = False
         self.refresh()
