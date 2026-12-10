@@ -31,4 +31,7 @@ sed -i '/<\/title>/a\
 mkdir -p "$BUILD_DIR/assets/fonts"
 cp assets/fonts/*.woff2 "$BUILD_DIR/assets/fonts/"
 
+# 5. Empty-state illustration (assets/empty_state.jpg -> assets/)
+cp assets/empty_state.jpg "$BUILD_DIR/assets/empty_state.jpg"
+
 echo "PWA patched successfully"

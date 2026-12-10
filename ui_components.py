@@ -167,23 +167,25 @@ def make_memo_header(subtitle, title):
 
 def make_empty_state(title, subtitle):
     controls = []
-    if _EMPTY_STATE_BYTES:
-        controls.append(
-            ft.Container(
-                content=ft.Image(
-                    src=_EMPTY_STATE_BYTES,
-                    width=136,
-                    height=136,
-                    fit=ft.BoxFit.CONTAIN,
-                    scale=1.55,
-                ),
-                width=128,
-                height=116,
-                border_radius=12,
-                clip_behavior=ft.ClipBehavior.HARD_EDGE,
-                alignment=ft.Alignment.CENTER,
-            )
+    # Webビルドでは assets/ がパッケージに含まれないため、
+    # ファイルが読めない環境では patch-pwa.sh で配置したURLから読み込む
+    image_src = _EMPTY_STATE_BYTES if _EMPTY_STATE_BYTES else "assets/empty_state.jpg"
+    controls.append(
+        ft.Container(
+            content=ft.Image(
+                src=image_src,
+                width=136,
+                height=136,
+                fit=ft.BoxFit.CONTAIN,
+                scale=1.55,
+            ),
+            width=128,
+            height=116,
+            border_radius=12,
+            clip_behavior=ft.ClipBehavior.HARD_EDGE,
+            alignment=ft.Alignment.CENTER,
         )
+    )
     controls.extend([
         ft.Text(title, size=19, color=INK_TEAL, font_family=HAND_FONT, text_align=ft.TextAlign.CENTER),
         ft.Text(subtitle, size=13, color=INK_MUTED, italic=True, font_family=HAND_BODY_FONT, text_align=ft.TextAlign.CENTER),

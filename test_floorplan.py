@@ -383,6 +383,14 @@ class NotebookStyleTest(unittest.TestCase):
         # 従来のフルフォント合計（約10.7MB）より大幅に軽いこと
         self.assertLess(total, 3_000_000)
 
+    def test_empty_state_image_is_compressed(self):
+        from pathlib import Path
+
+        p = Path(__file__).resolve().parent / "assets" / "empty_state.jpg"
+        self.assertTrue(p.exists())
+        # 408px・品質72で圧縮後は十分小さい（従来195KB）
+        self.assertLess(p.stat().st_size, 50_000)
+
 
 class AnalysisPersonTrendTest(unittest.TestCase):
     """分析タブのメンバー別傾向（よくなくす物・場所・曜日）の表示確認。"""
