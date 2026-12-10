@@ -298,19 +298,49 @@ class SyncMixin:
             xhr.open("POST", url, True)
             xhr.setRequestHeader("Content-Type", "application/json")
 
-            def _load():
+            # JS コールバックのプロキシは参照を保持しないと GC で消えて二度と呼ばれなくなる。
+            # また JS からはイベント引数が渡るため、受け側は *args で受けること。
+            proxies = []
+            finished = []
+
+            def _release_proxies():
+                keep = getattr(self, "_http_proxies", None)
+                if keep is not None:
+                    for p in proxies:
+                        try:
+                            keep.remove(p)
+                        except ValueError:
+                            pass
+
+            def _finish(status, data, err):
+                if finished:
+                    return
+                finished.append(True)
+                _release_proxies()
+                on_done(status, data, err)
+
+            def _load(*_args):
                 try:
                     data = json.loads(xhr.responseText or "{}")
                 except Exception:
                     data = None
-                on_done(int(xhr.status or 0), data, None if data is not None else "応答の読み取りに失敗しました")
+                _finish(
+                    int(xhr.status or 0), data,
+                    None if data is not None else "応答の読み取りに失敗しました",
+                )
 
-            def _err():
-                on_done(0, None, "ネットワークエラー")
+            def _err(*_args):
+                _finish(0, None, "ネットワークエラー")
 
-            xhr.onload = create_proxy(_load)
-            xhr.onerror = create_proxy(_err)
-            xhr.ontimeout = create_proxy(_err)
+            p_load = create_proxy(_load)
+            p_err = create_proxy(_err)
+            proxies.extend([p_load, p_err])
+            if not hasattr(self, "_http_proxies"):
+                self._http_proxies = []
+            self._http_proxies.extend(proxies)
+            xhr.onload = p_load
+            xhr.onerror = p_err
+            xhr.ontimeout = p_err
             xhr.timeout = 15000
             xhr.send(json.dumps(payload, ensure_ascii=False))
         except Exception as ex:
@@ -362,6 +392,8 @@ class SyncMixin:
             if manual:
                 self._sync_snack("同期設定がされていません（メンバー管理タブで設定できます）", ok=False)
             return False
+        if manual:
+            self._sync_snack("同期しています…")
 
         def done(status, data, err):
             if err is not None or status != 200 or not data:
@@ -430,6 +462,7 @@ class SyncMixin:
             new_cfg.update({"url": url, "household": household, "pass_hash": pass_hash})
             self._save_sync_config(new_cfg)
             self._close_dialog(dlg)
+            self._sync_snack("接続しています…")
 
             def done(status, data, err):
                 self._update_sync_status()

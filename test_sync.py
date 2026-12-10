@@ -162,6 +162,85 @@ class SyncInfraTest(unittest.TestCase):
         self.assertEqual(bundle["app"], "lost-items")
         self.assertIn("data", bundle)
 
+    def test_http_post_async_fires_callback_with_event_arg(self):
+        # JS の XHR コールバック（イベント引数付き）が呼ばれ、プロキシ参照が保持・解放されること
+        import sys
+        import types
+
+        import mixins.sync as sync_mod
+
+        class FakeProxy:
+            def __init__(self, fn):
+                self.fn = fn
+
+            def __call__(self, *args):
+                return self.fn(*args)
+
+        fake_ffi = types.ModuleType("pyodide.ffi")
+        fake_ffi.create_proxy = lambda fn: FakeProxy(fn)
+        fake_pyodide = types.ModuleType("pyodide")
+        fake_pyodide.ffi = fake_ffi
+        old_pyodide = sys.modules.get("pyodide")
+        old_ffi = sys.modules.get("pyodide.ffi")
+        sys.modules["pyodide"] = fake_pyodide
+        sys.modules["pyodide.ffi"] = fake_ffi
+
+        instances = []
+
+        class FakeXHR:
+            def __init__(self):
+                instances.append(self)
+                self.headers = {}
+                self.sent = None
+                self.status = 0
+                self.responseText = ""
+
+            @classmethod
+            def new(cls):
+                return cls()
+
+            def open(self, method, url, async_flag):
+                self.method = method
+                self.url = url
+
+            def setRequestHeader(self, k, v):
+                self.headers[k] = v
+
+            def send(self, body):
+                self.sent = body
+
+        class FakeWindow:
+            XMLHttpRequest = FakeXHR
+
+        old_win = sync_mod._js_window
+        sync_mod._js_window = FakeWindow
+        try:
+            app = _StubApp()
+            results = []
+            app._http_post_async(
+                "https://example.invalid/register", {"id": "x"},
+                lambda s, d, e: results.append((s, d, e)),
+            )
+            xhr = instances[-1]
+            # 送信直後はプロキシ参照が保持されている
+            self.assertTrue(getattr(app, "_http_proxies", []))
+            xhr.status = 200
+            xhr.responseText = '{"ok": true}'
+            xhr.onload(object())  # イベント引数つきで発火させる
+            self.assertEqual(results, [(200, {"ok": True}, None)])
+            # 完了後はプロキシが解放される
+            self.assertFalse(getattr(app, "_http_proxies", []))
+        finally:
+            sync_mod._js_window = old_win
+            if old_pyodide is None:
+                sys.modules.pop("pyodide", None)
+            else:
+                sys.modules["pyodide"] = old_pyodide
+            if old_ffi is None:
+                sys.modules.pop("pyodide.ffi", None)
+            else:
+                sys.modules["pyodide.ffi"] = old_ffi
+
 
 if __name__ == "__main__":
     unittest.main()
