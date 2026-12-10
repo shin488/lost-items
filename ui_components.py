@@ -22,6 +22,7 @@ ACCENT_ROSE = "#d97f9e"
 
 HAND_FONT = "Yomogi"        # 見出し用 手書きフォント
 HAND_BODY_FONT = "Klee One"  # 本文用 手書きフォント
+USER_FONT = "Zen Maru Gothic"  # ユーザー入力文字用 軽い丸ゴシック
 
 TAPE_COLORS = ["#f2d492", "#a8d5ba", "#f4b8c1", "#a9cce3", "#d5c6e8"]
 _tape_cycle = count()
@@ -121,7 +122,7 @@ def make_sticky_note(label, on_click, index=0, accent_color=None, bg_color=None,
     accent = accent_color or default_accent
     bg = bg_color or default_bg
     return ft.Container(
-        content=ft.Text(label, size=size + 1, color=INK_DARK, font_family=HAND_BODY_FONT),
+        content=ft.Text(label, size=size + 1, color=INK_DARK, font_family=USER_FONT),
         padding=ft.Padding.symmetric(horizontal=10, vertical=6),
         bgcolor=bg,
         border=ft.Border.only(

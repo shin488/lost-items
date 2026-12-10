@@ -71,8 +71,9 @@ class LostItemsApp(
         )
 
         self.page.fonts = {
-            "Klee One": "https://fonts.gstatic.com/s/kleeone/v14/LDIxapCLNRc6A8oT4q4A.ttf",
-            "Yomogi": "https://fonts.gstatic.com/s/yomogi/v27/VuJwdNrS2ZL7rpoPWA.ttf",
+            "Klee One": "assets/fonts/klee-ui.woff2",
+            "Yomogi": "assets/fonts/yomogi-ui.woff2",
+            "Zen Maru Gothic": "assets/fonts/zenmaru-user.woff2",
         }
 
         self.records = storage.load_records(page)

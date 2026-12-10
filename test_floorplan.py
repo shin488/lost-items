@@ -363,11 +363,25 @@ class NotebookStyleTest(unittest.TestCase):
         self.assertEqual(title.size, 32)
 
     def test_sticky_note_is_slightly_rotated(self):
-        from ui_components import make_sticky_note
+        from ui_components import make_sticky_note, USER_FONT
 
         note = make_sticky_note("財布", lambda e: None, index=1)
         self.assertIsNotNone(note.rotate)
         self.assertIsNotNone(note.shadow)
+        # 付箋の文字（ユーザー入力）は軽量フォントで表示する
+        self.assertEqual(note.content.font_family, USER_FONT)
+
+    def test_subset_font_files_exist_and_are_light(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parent / "assets" / "fonts"
+        total = 0
+        for name in ("yomogi-ui.woff2", "klee-ui.woff2", "zenmaru-user.woff2"):
+            p = root / name
+            self.assertTrue(p.exists(), name)
+            total += p.stat().st_size
+        # 従来のフルフォント合計（約10.7MB）より大幅に軽いこと
+        self.assertLess(total, 3_000_000)
 
 
 class AnalysisPersonTrendTest(unittest.TestCase):

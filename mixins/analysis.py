@@ -22,6 +22,7 @@ from ui_components import (
     ACCENT_ROSE,
     BADGE_WARN_BG,
     HAND_FONT,
+    USER_FONT,
 )
 
 
@@ -285,7 +286,7 @@ class AnalysisMixin:
             for room, cnt in loc_rooms.most_common(5):
                 pct = cnt / loc_len * 100
                 sections.append(ft.Row([
-                    ft.Container(ft.Text(room, size=12, expand=True), expand=True),
+                    ft.Container(ft.Text(room, size=12, font_family=USER_FONT, expand=True), expand=True),
                     ft.Container(ft.Text(f"{cnt}件 {pct:.0f}%", size=11, color=ft.Colors.GREY_600)),
                 ]))
             if loc_furniture:
@@ -294,7 +295,7 @@ class AnalysisMixin:
                 for loc, cnt in loc_furniture.most_common(5):
                     pct = cnt / loc_len * 100
                     sections.append(ft.Row([
-                        ft.Container(ft.Text(loc, size=12, expand=True, no_wrap=False), expand=True),
+                        ft.Container(ft.Text(loc, size=12, font_family=USER_FONT, expand=True, no_wrap=False), expand=True),
                         ft.Container(ft.Text(f"{cnt}件 {pct:.0f}%", size=11, color=ft.Colors.GREY_600)),
                     ]))
             if loc_combos:
@@ -303,7 +304,7 @@ class AnalysisMixin:
                 for loc, cnt in loc_combos.most_common(5):
                     pct = cnt / loc_len * 100
                     sections.append(ft.Row([
-                        ft.Container(ft.Text(loc, size=11, expand=True, no_wrap=False), expand=True),
+                        ft.Container(ft.Text(loc, size=11, font_family=USER_FONT, expand=True, no_wrap=False), expand=True),
                         ft.Container(ft.Text(f"{cnt}件 {pct:.0f}%", size=10, color=ft.Colors.GREY_600)),
                     ]))
 
@@ -338,7 +339,7 @@ class AnalysisMixin:
                 resolved_n = sum(1 for r in recs if r.get("resolved"))
                 res_pct = resolved_n / total * 100 if total else 0
                 card_controls = [ft.Row([
-                    ft.Text(f"{person}さん", size=18, color=INK_TEAL, font_family=HAND_FONT, expand=True),
+                    ft.Text(f"{person}さん", size=18, color=INK_TEAL, font_family=USER_FONT, expand=True),
                     ft.Text(f"{total}件", size=12, color=INK_MUTED),
                     ft.Text(f"解決率 {res_pct:.0f}%", size=12, weight=ft.FontWeight.BOLD, color=accent),
                     *([ft.Text(f"見つけた {finder_counts[person]}件",
@@ -378,7 +379,7 @@ class AnalysisMixin:
                         pct = cnt / total * 100 if total else 0
                         card_controls.append(ft.Column([
                             ft.Row([
-                                ft.Text(item_name, size=12, expand=True),
+                                ft.Text(item_name, size=12, font_family=USER_FONT, expand=True),
                                 ft.Text(f"{cnt}件 {pct:.0f}%", size=11, color=INK_MUTED),
                             ]),
                             make_bar(pct, accent),
@@ -390,7 +391,7 @@ class AnalysisMixin:
                             pct = cnt / loc_total * 100 if loc_total else 0
                             card_controls.append(ft.Column([
                                 ft.Row([
-                                    ft.Text(loc_name, size=12, expand=True),
+                                    ft.Text(loc_name, size=12, font_family=USER_FONT, expand=True),
                                     ft.Text(f"{cnt}件 {pct:.0f}%", size=11, color=INK_MUTED),
                                 ]),
                                 make_bar(pct, accent),
@@ -436,7 +437,7 @@ class AnalysisMixin:
             title=ft.Text(f"{date_str} になくした物"),
             content=ft.Column([
                 ft.Text(f"{len(day_records)}件の記録", size=13, color=ft.Colors.GREY_600),
-                ft.Text(items_text, size=13),
+                ft.Text(items_text, size=13, font_family=USER_FONT),
             ], tight=True, spacing=8),
             actions=[ft.TextButton("閉じる", on_click=lambda e: setattr(dlg, 'open', False) or dlg.update())],
         )

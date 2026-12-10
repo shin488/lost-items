@@ -127,7 +127,7 @@ class SearchMixin:
 
         from ui_components import (
             make_bar, make_card, PAPER_BG, PAPER_ALT_BG, INK_DARK, INK_TEAL, INK_MUTED,
-            RULE_COLOR, ACCENT_SKY, BADGE_WARN_INK,
+            RULE_COLOR, ACCENT_SKY, BADGE_WARN_INK, USER_FONT,
         )
 
         matched_records = [
@@ -144,7 +144,7 @@ class SearchMixin:
             title_row = [
                 ft.Text(
                     loc,
-                    size=13,
+                    size=13, font_family=USER_FONT,
                     color=INK_DARK,
                     weight=(ft.FontWeight.BOLD if is_top else ft.FontWeight.W_500),
                     expand=True,
@@ -164,7 +164,7 @@ class SearchMixin:
                 ft.Column([
                     ft.Row(title_row, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                     make_bar(pct, INK_TEAL if is_top else ACCENT_SKY),
-                    ft.Text(contrib_text, size=10, color=INK_MUTED, italic=True)
+                    ft.Text(contrib_text, size=10, font_family=USER_FONT, color=INK_MUTED, italic=True)
                     if contrib_text else ft.Container(),
                 ], spacing=4, tight=True),
                 padding=10,

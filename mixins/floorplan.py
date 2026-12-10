@@ -10,7 +10,7 @@ from constants import (
     FLOORPLAN_TEMPLATES,
     ROOM_NAME_PRESETS,
 )
-from ui_components import PAPER_BG, RULE_COLOR, INK_DARK, INK_TEAL, ACCENT_MUSTARD
+from ui_components import PAPER_BG, RULE_COLOR, INK_DARK, INK_TEAL, ACCENT_MUSTARD, USER_FONT
 
 _ROOM_PALETTE = [
     (("リビング", "居間"), ("#fef9e7", "#d9a441")),
@@ -57,7 +57,7 @@ class FloorplanMixin:
                     if len(furn_names) > 3:
                         display += "…"
                     inner = [
-                        ft.Text(display, size=10, weight=ft.FontWeight.BOLD, color=INK_TEAL,
+                        ft.Text(display, size=10, font_family=USER_FONT, weight=ft.FontWeight.BOLD, color=INK_TEAL,
                                 text_align=ft.TextAlign.CENTER, no_wrap=True,
                                 overflow=ft.TextOverflow.ELLIPSIS)
                     ]
@@ -77,7 +77,7 @@ class FloorplanMixin:
                     inner = [
                         ft.Text(
                             label,
-                            size=11,
+                            size=11, font_family=USER_FONT,
                             weight=ft.FontWeight.BOLD,
                             text_align=ft.TextAlign.CENTER,
                             max_lines=2,
@@ -116,7 +116,7 @@ class FloorplanMixin:
         chips = []
         for name in names:
             chip = ft.Container(
-                content=ft.Text(name, size=12, weight=ft.FontWeight.W_600, color=INK_DARK, text_align=ft.TextAlign.CENTER),
+                content=ft.Text(name, size=12, font_family=USER_FONT, weight=ft.FontWeight.W_600, color=INK_DARK, text_align=ft.TextAlign.CENTER),
                 width=92, height=38,
                 bgcolor="#fef9e7",
                 border=ft.Border.only(
@@ -292,7 +292,7 @@ class FloorplanMixin:
         items = [
             ft.Container(
                 content=ft.Row([
-                    ft.Text(f.get("name", ""), size=14, expand=True),
+                    ft.Text(f.get("name", ""), size=14, font_family=USER_FONT, expand=True),
                     ft.Text("✕", size=13, color=ft.Colors.RED_400),
                 ]),
                 padding=10,
@@ -339,7 +339,7 @@ class FloorplanMixin:
         room_chips = ft.Row(
             [
                 ft.Container(
-                    content=ft.Text(r, size=11),
+                    content=ft.Text(r, size=11, font_family=USER_FONT),
                     padding=ft.Padding.only(left=8, right=8, top=4, bottom=4),
                     bgcolor=ft.Colors.AMBER_100,
                     border=ft.Border.all(1, ft.Colors.AMBER_200),
@@ -366,7 +366,7 @@ class FloorplanMixin:
                     for si, spot in enumerate(furn.get("spots", [])):
                         chip = ft.Container(
                             content=ft.Row([
-                                ft.Text(spot, size=11),
+                                ft.Text(spot, size=11, font_family=USER_FONT),
                                 ft.Text("✕", size=10, color=ft.Colors.RED_400),
                             ], spacing=2),
                             padding=ft.Padding.only(left=8, right=6, top=4, bottom=4),
@@ -671,7 +671,7 @@ class FloorplanMixin:
             names = self.furniture_palette_names
             items = []
             for idx, name in enumerate(names):
-                row_controls = [ft.Text(name, size=13, expand=True)]
+                row_controls = [ft.Text(name, size=13, font_family=USER_FONT, expand=True)]
                 if idx > 0:
                     row_controls.append(
                         ft.TextButton("↑", on_click=lambda ev, i=idx: move(i, -1))
@@ -803,7 +803,7 @@ class FloorplanMixin:
                     texts = [
                         ft.Text(
                             label,
-                            size=max(8, min(11, cs_w // 6)),
+                            size=max(8, min(11, cs_w // 6)), font_family=USER_FONT,
                             weight=ft.FontWeight.BOLD,
                             text_align=ft.TextAlign.CENTER,
                             max_lines=2,
@@ -813,7 +813,7 @@ class FloorplanMixin:
                     if furn and cs_w >= 48:
                         texts.append(ft.Text(
                             "・".join(furn[:2]),
-                            size=7,
+                            size=7, font_family=USER_FONT,
                             color=ft.Colors.GREY_700,
                             text_align=ft.TextAlign.CENTER,
                             max_lines=2,
@@ -877,7 +877,7 @@ class FloorplanMixin:
                     continue
                 items.append(ft.Container(
                     content=ft.Row([
-                        ft.Text(fname, size=14, weight=ft.FontWeight.W_500, expand=True),
+                        ft.Text(fname, size=14, font_family=USER_FONT, weight=ft.FontWeight.W_500, expand=True),
                         ft.Text("›", size=16, color=ft.Colors.GREY_500),
                     ]),
                     padding=12,
@@ -910,7 +910,7 @@ class FloorplanMixin:
             items = []
             for s in furn.get("spots", []):
                 items.append(ft.Container(
-                    content=ft.Text(s, size=13),
+                    content=ft.Text(s, size=13, font_family=USER_FONT),
                     padding=10,
                     bgcolor=ft.Colors.AMBER_100,
                     border_radius=6,

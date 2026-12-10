@@ -21,6 +21,7 @@ from ui_components import (
     BADGE_OK_INK,
     BADGE_WARN_BG,
     BADGE_WARN_INK,
+    USER_FONT,
 )
 
 
@@ -532,10 +533,10 @@ class RecordsMixin:
             sub.append("見つかったもの" if r.get("resolved") else "まだ見つかっていないもの")
             items.append(ft.Column([
                 ft.Row([
-                    ft.Text(r.get("name", ""), size=13, weight=ft.FontWeight.W_600, expand=True),
+                    ft.Text(r.get("name", ""), size=13, font_family=USER_FONT, weight=ft.FontWeight.W_600, expand=True),
                     dd,
                 ], spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                ft.Text(" ".join(sub), size=11, color=ft.Colors.GREY_600),
+                ft.Text(" ".join(sub), size=11, font_family=USER_FONT, color=ft.Colors.GREY_600),
             ], spacing=2))
         self.member_records_container.controls = items
 
@@ -585,7 +586,7 @@ class RecordsMixin:
             card = make_card(
                 ft.Column([
                     ft.Row([
-                        ft.Text(r.get("name", ""), size=15, weight=ft.FontWeight.W_600, color=INK_DARK, expand=True),
+                        ft.Text(r.get("name", ""), size=15, font_family=USER_FONT, weight=ft.FontWeight.W_600, color=INK_DARK, expand=True),
                         ft.Container(
                             content=ft.Text(
                                 "解決済み" if resolved else "未解決",
@@ -598,7 +599,7 @@ class RecordsMixin:
                             border_radius=4,
                         ),
                     ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                    ft.Text(subtitle, size=13, color=INK_MUTED),
+                    ft.Text(subtitle, size=13, font_family=USER_FONT, color=INK_MUTED),
                     ft.Row(trailing_btns, spacing=4, run_spacing=4, wrap=True, alignment=ft.MainAxisAlignment.END),
                 ], spacing=4, tight=True),
                 padding=ft.Padding.symmetric(horizontal=12, vertical=10),
@@ -671,7 +672,7 @@ class RecordsMixin:
                             border_radius=4,
                         ),
                         ft.Column([
-                            ft.Text(name, size=15, weight=ft.FontWeight.W_600, color=INK_DARK),
+                            ft.Text(name, size=15, font_family=USER_FONT, weight=ft.FontWeight.W_600, color=INK_DARK),
                             ft.Text(f"{cnt}回 ({pct:.1f}%)", size=12, color=INK_MUTED),
                         ], spacing=1, expand=True),
                         make_tappable_btn(
