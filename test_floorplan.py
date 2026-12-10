@@ -315,6 +315,13 @@ class MemberTabTest(unittest.TestCase):
         app._delete_member("リナ")
         self.assertEqual(app.members, ["リナ"])
 
+    def test_goto_member_tab_selects_third_tab(self):
+        # サイト上部タブ列: 探す(0) / 記録(1) / メンバー管理(2) / ...
+        app = self._App()
+        app.tabs = type("Tabs", (), {"selected_index": 0, "update": lambda self: None})()
+        app._goto_member_tab()
+        self.assertEqual(app.tabs.selected_index, 2)
+
 
 
 if __name__ == "__main__":

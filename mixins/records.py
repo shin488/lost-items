@@ -492,7 +492,7 @@ class RecordsMixin:
     def _goto_member_tab(self):
         tabs = getattr(self, "tabs", None)
         if tabs is not None:
-            tabs.selected_index = 7
+            tabs.selected_index = 2
             tabs.update()
 
     def on_add_member(self, e):

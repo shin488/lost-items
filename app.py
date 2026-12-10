@@ -412,12 +412,12 @@ class LostItemsApp(
                         tabs=[
                             ft.Tab(label="探す"),
                             ft.Tab(label="記録"),
+                            ft.Tab(label="メンバー管理"),
                             ft.Tab(label="見つかったもの"),
                             ft.Tab(label="まだ見つかっていないもの"),
                             ft.Tab(label="間取り"),
                             ft.Tab(label="ランキング"),
                             ft.Tab(label="分析"),
-                            ft.Tab(label="メンバー管理"),
                         ],
                         indicator_color=ACCENT_CORAL,
                         label_color=INK_TEAL,
@@ -427,7 +427,7 @@ class LostItemsApp(
                     border=ft.Border.only(bottom=ft.BorderSide(1, RULE_COLOR)),
                 ),
                 ft.TabBarView(
-                    controls=[search_view, record_view, found_view, lost_view, floorplan_view, ranking_view, analysis_view, member_view],
+                    controls=[search_view, record_view, member_view, found_view, lost_view, floorplan_view, ranking_view, analysis_view],
                     expand=True,
                 ),
             ], expand=True, spacing=0),
@@ -435,7 +435,7 @@ class LostItemsApp(
             selected_index=0,
             expand=True,
             on_change=lambda e: self.refresh_analysis()
-            if e.control.selected_index == 6 else None,
+            if e.control.selected_index == 7 else None,
         )
 
         page.appbar = ft.AppBar(
