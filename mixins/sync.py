@@ -1,3 +1,4 @@
+import asyncio
 import copy
 import hashlib
 import json
@@ -7,7 +8,18 @@ from datetime import datetime
 import flet as ft
 
 import storage
-from constants import BACKUP_SCHEMA, SYNC_WORKER_URL
+from constants import (
+    BACKUP_SCHEMA,
+    BACKUP_SNAPSHOT_KEY,
+    CATEGORIES_KEY,
+    DELETED_IDS_KEY,
+    FLOORPLAN_KEY,
+    FURNITURE_PALETTE_KEY,
+    MEMBERS_KEY,
+    STORAGE_KEY,
+    SYNC_CONFIG_KEY,
+    SYNC_WORKER_URL,
+)
 from ui_components import HAND_FONT
 
 def _resolve_js_global():
@@ -110,6 +122,154 @@ class SyncMixin:
     def _save_sync_config(self, cfg):
         self._sync_cfg_cache = dict(cfg)
         storage.save_sync_config(cfg, getattr(self, "page", None))
+        self._schedule_prefs_set(SYNC_CONFIG_KEY, json.dumps(cfg, ensure_ascii=False))
+
+    # ---- SharedPreferences による永続化（Flet 0.85 では client_storage が廃止）----
+    def _schedule_prefs_set(self, key, value_text):
+        if getattr(self, "page", None) is None:
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        prefs = ft.SharedPreferences()
+
+        async def _do():
+            try:
+                await prefs.set(key, value_text)
+            except Exception:
+                pass
+
+        loop.create_task(_do())
+
+    def _schedule_prefs_load(self):
+        if getattr(self, "page", None) is None:
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        loop.create_task(self._load_prefs_apply())
+
+    async def _load_prefs_apply(self):
+        prefs = ft.SharedPreferences()
+
+        async def _get(key):
+            try:
+                v = await prefs.get(key)
+            except Exception:
+                return None
+            return v if isinstance(v, str) else None
+
+        changed = False
+        raw_cfg = await _get(SYNC_CONFIG_KEY)
+        if raw_cfg:
+            try:
+                parsed = json.loads(raw_cfg)
+                if isinstance(parsed, dict):
+                    self._sync_cfg_cache = {
+                        "url": (parsed.get("url") or "").strip(),
+                        "household": (parsed.get("household") or "").strip(),
+                        "pass_hash": (parsed.get("pass_hash") or "").strip(),
+                        "last_sync_at": parsed.get("last_sync_at") or "",
+                        "revision": parsed.get("revision") or 0,
+                        "updated_at": parsed.get("updated_at") or "",
+                    }
+                    self._local_updated_at = self._sync_cfg_cache.get("updated_at") or ""
+                    changed = True
+            except Exception:
+                pass
+        raw_del = await _get(DELETED_IDS_KEY)
+        if raw_del:
+            try:
+                ids = json.loads(raw_del)
+                if isinstance(ids, list):
+                    merged = list(dict.fromkeys(list(getattr(self, "_deleted_ids", [])) + [str(i) for i in ids]))
+                    if merged != getattr(self, "_deleted_ids", []):
+                        self._deleted_ids = merged
+                        changed = True
+            except Exception:
+                pass
+        raw_snap = await _get(BACKUP_SNAPSHOT_KEY)
+        if raw_snap:
+            try:
+                parsed_snap = json.loads(raw_snap)
+                if isinstance(parsed_snap, dict) and "data" in parsed_snap:
+                    self._backup_snapshot_cache = parsed_snap
+            except Exception:
+                pass
+        raw_records = await _get(STORAGE_KEY)
+        if raw_records:
+            try:
+                parsed_records = json.loads(raw_records)
+                if isinstance(parsed_records, list) and parsed_records:
+                    self.records = parsed_records
+                    self._rec_baseline = {
+                        r.get("id"): record_signature(r)
+                        for r in self.records if isinstance(r, dict) and r.get("id")
+                    }
+                    changed = True
+            except Exception:
+                pass
+        raw_categories = await _get(CATEGORIES_KEY)
+        if raw_categories:
+            try:
+                parsed_categories = json.loads(raw_categories)
+                if isinstance(parsed_categories, list) and parsed_categories:
+                    self.categories = [str(c) for c in parsed_categories]
+                    changed = True
+            except Exception:
+                pass
+        raw_members = await _get(MEMBERS_KEY)
+        if raw_members:
+            try:
+                parsed_members = json.loads(raw_members)
+                if isinstance(parsed_members, list):
+                    self.members = [str(m) for m in parsed_members]
+                    changed = True
+            except Exception:
+                pass
+        raw_floorplan = await _get(FLOORPLAN_KEY)
+        if raw_floorplan:
+            try:
+                parsed_floorplan = json.loads(raw_floorplan)
+                if isinstance(parsed_floorplan, dict) and parsed_floorplan.get("cells") is not None:
+                    parsed_floorplan.setdefault("name", "マイ間取り")
+                    parsed_floorplan.setdefault("cell_size", 80)
+                    parsed_floorplan.setdefault("rows", 3)
+                    parsed_floorplan.setdefault("cols", 3)
+                    self.floorplan = parsed_floorplan
+                    changed = True
+            except Exception:
+                pass
+        raw_palette = await _get(FURNITURE_PALETTE_KEY)
+        if raw_palette:
+            try:
+                parsed_palette = json.loads(raw_palette)
+                if isinstance(parsed_palette, list) and parsed_palette:
+                    self.furniture_palette_names = [str(x) for x in parsed_palette]
+                    changed = True
+            except Exception:
+                pass
+        if changed:
+            for method in ("rebuild_person_dropdowns", "rebuild_category_dropdowns",
+                           "build_furniture_palette", "sync_floorplan_inputs",
+                           "build_floorplan_grid", "refresh"):
+                fn = getattr(self, method, None)
+                if callable(fn):
+                    try:
+                        fn()
+                    except Exception:
+                        pass
+        self._update_sync_status()
+        if self._sync_configured():
+            self._start_sync_pull()
+
+    def _get_backup_snapshot(self):
+        cached = getattr(self, "_backup_snapshot_cache", None)
+        if cached:
+            return cached
+        return storage.load_backup_snapshot(getattr(self, "page", None))
 
     def _sync_configured(self, cfg=None):
         cfg = cfg if cfg is not None else self._sync_config()
@@ -194,16 +354,32 @@ class SyncMixin:
                 if tomb != self._deleted_ids:
                     self._deleted_ids = tomb
                     storage.save_deleted_ids(tomb, getattr(self, "page", None))
+                    self._schedule_prefs_set(DELETED_IDS_KEY, json.dumps(tomb, ensure_ascii=False))
                 self._note_local_mutation()
-            return orig_save_records(page, records)
+            result = orig_save_records(page, records)
+            self._schedule_prefs_set(STORAGE_KEY, json.dumps(records, ensure_ascii=False))
+            return result
 
         storage.save_records = wrapped_save_records
+
+        _prefs_keys = {
+            "save_floorplan": FLOORPLAN_KEY,
+            "save_categories": CATEGORIES_KEY,
+            "save_members": MEMBERS_KEY,
+            "save_furniture_palette": FURNITURE_PALETTE_KEY,
+        }
 
         def wrap(name):
             orig = getattr(storage, name)
 
             def wrapped(*args, **kwargs):
                 result = orig(*args, **kwargs)
+                value = args[0] if args else kwargs.get("fp") or kwargs.get("cats") or kwargs.get("members") or kwargs.get("names")
+                if value is not None:
+                    try:
+                        self._schedule_prefs_set(_prefs_keys[name], json.dumps(value, ensure_ascii=False))
+                    except Exception:
+                        pass
                 if not getattr(self, "_sync_applying", False):
                     self._note_local_mutation()
                 return result
@@ -214,6 +390,7 @@ class SyncMixin:
         storage.save_categories = wrap("save_categories")
         storage.save_members = wrap("save_members")
         storage.save_furniture_palette = wrap("save_furniture_palette")
+        self._schedule_prefs_load()
 
     def _note_local_mutation(self):
         cfg = self._sync_config()
@@ -283,6 +460,7 @@ class SyncMixin:
                 self.furniture_palette_names = list(settings_data["furniture_palette"])
             storage.save_records(self.page, self.records)
             storage.save_deleted_ids(tomb, getattr(self, "page", None))
+            self._schedule_prefs_set(DELETED_IDS_KEY, json.dumps(tomb, ensure_ascii=False))
             if getattr(self, "categories", None):
                 storage.save_categories(self.categories)
             storage.save_members(getattr(self, "members", []))
@@ -593,7 +771,10 @@ class SyncMixin:
         )
 
         def do_restore(bundle):
-            storage.save_backup_snapshot(self._build_bundle(), getattr(self, "page", None))
+            snap_bundle = self._build_bundle()
+            storage.save_backup_snapshot(snap_bundle, getattr(self, "page", None))
+            self._backup_snapshot_cache = snap_bundle
+            self._schedule_prefs_set(BACKUP_SNAPSHOT_KEY, json.dumps(snap_bundle, ensure_ascii=False))
             self._apply_bundle(bundle, mode="replace")
             self._sync_snack(
                 f"復元しました（記録 {len(getattr(self, 'records', []))}件）。"
@@ -642,14 +823,14 @@ class SyncMixin:
                 self._sync_snack(f"インポートエラー: {ex}", ok=False)
 
         def restore_snapshot(ev):
-            snap = storage.load_backup_snapshot(getattr(self, "page", None))
+            snap = self._get_backup_snapshot()
             self._close_dialog(dlg)
             if snap:
                 self._apply_bundle(snap, mode="replace")
                 self._sync_snack("インポート前の状態に戻しました")
 
         actions = []
-        if storage.load_backup_snapshot(getattr(self, "page", None)):
+        if self._get_backup_snapshot():
             actions.append(ft.TextButton("インポート前の状態に戻す", on_click=restore_snapshot))
         actions += [
             ft.TextButton("キャンセル", on_click=lambda ev: self._close_dialog(dlg)),

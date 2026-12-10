@@ -162,6 +162,16 @@ class SyncInfraTest(unittest.TestCase):
         self.assertEqual(bundle["app"], "lost-items")
         self.assertIn("data", bundle)
 
+    def test_snackbar_shim_and_prefs_guards(self):
+        import flet as ft
+        import ui_components  # noqa: F401  (Page シムが入る)
+
+        self.assertTrue(hasattr(ft.Page, "show_snack_bar"))
+        app = _StubApp()
+        # 実行中ループが無い環境でも例外なく無視される
+        app._schedule_prefs_set("some_key", "{}")
+        app._schedule_prefs_load()
+
     def test_http_post_async_fires_callback_with_event_arg(self):
         # JS の XHR コールバック（イベント引数付き）が呼ばれ、プロキシ参照が保持・解放されること
         import sys
