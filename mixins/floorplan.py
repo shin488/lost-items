@@ -698,29 +698,90 @@ class FloorplanMixin:
         self.page.show_dialog(dlg)
 
     def show_floorplan_selector(self, e):
+        rows = max(1, int(self.floorplan.get("rows", 3) or 3))
+        cols = max(1, int(self.floorplan.get("cols", 3) or 3))
+        cells = self.floorplan.get("cells", [])
+
         def find_cell(rr, cc):
             return next(
-                (x for x in self.floorplan.get("cells", []) if x.get("r") == rr and x.get("c") == cc),
+                (x for x in cells if x.get("r") == rr and x.get("c") == cc),
                 None,
             )
-        rows = self.floorplan["rows"]
-        cols = self.floorplan["cols"]
-        path_text = ft.Text("部屋を選んでください", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800)
+
+        def room_of(cell):
+            return ((cell or {}).get("room") or "").strip()
+
+        def furniture_names(cell):
+            return [
+                (f.get("name") or "").strip()
+                for f in (cell or {}).get("furniture", [])
+                if (f.get("name") or "").strip()
+            ]
+
+        def cell_label(cell, rr, cc):
+            room = room_of(cell)
+            if room:
+                return room
+            names = furniture_names(cell)
+            if names:
+                return "・".join(names[:2])
+            return f"({rr+1},{cc+1})"
+
+        def join_path(*parts):
+            return " > ".join(p for p in parts if p)
+
+        path_text = ft.Text("場所を選んでください", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800)
         content_area = ft.Column(spacing=4)
 
         def show_room_grid():
-            path_text.value = "部屋を選んでください"
+            path_text.value = "場所を選んでください"
             self._safe_update(path_text)
+            if not cells:
+                content_area.controls = [
+                    ft.Text("まだ間取りが作られていません", size=13, weight=ft.FontWeight.BOLD),
+                    ft.Text("「間取り」タブで部屋や家具を配置すると、ここから選べます。",
+                            size=11, color=ft.Colors.GREY_600),
+                    ft.Text("入力欄に直接入力することもできます。",
+                            size=11, color=ft.Colors.GREY_600),
+                ]
+                self._safe_update(content_area)
+                return
+            # ダイアログ幅に収まるようセルサイズを自動調整（大きい間取りでも全セルを表示）
+            cs_w = max(26, min(72, (300 - (cols - 1) * 3) // cols))
+            cs_h = max(30, int(cs_w * 0.72))
             grid_rows = []
             for r in range(rows):
                 row_cells = []
                 for c in range(cols):
                     cell = find_cell(r, c)
-                    label = cell.get("room", "") if cell else f"({r+1},{c+1})"
-                    cs_sel = min(self.floorplan.get("cell_size", 80), 100)
+                    label = cell_label(cell, r, c)
+                    furn = furniture_names(cell)
+                    texts = [
+                        ft.Text(
+                            label,
+                            size=max(8, min(11, cs_w // 6)),
+                            weight=ft.FontWeight.BOLD,
+                            text_align=ft.TextAlign.CENTER,
+                            max_lines=2,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        )
+                    ]
+                    if furn and cs_w >= 48:
+                        texts.append(ft.Text(
+                            "・".join(furn[:2]),
+                            size=7,
+                            color=ft.Colors.GREY_700,
+                            text_align=ft.TextAlign.CENTER,
+                            max_lines=2,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        ))
                     cont = ft.Container(
-                        content=ft.Text(label, size=12, weight=ft.FontWeight.BOLD, text_align=ft.TextAlign.CENTER),
-                        width=cs_sel, height=int(cs_sel * 0.65),
+                        content=ft.Column(
+                            texts, spacing=0,
+                            alignment=ft.MainAxisAlignment.CENTER,
+                            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
+                        width=cs_w, height=cs_h,
                         bgcolor=ft.Colors.AMBER_50 if cell else ft.Colors.GREY_200,
                         border=ft.Border.all(1, ft.Colors.TEAL_300 if cell else ft.Colors.GREY_400),
                         border_radius=6, alignment=ft.Alignment.CENTER, ink=True,
@@ -730,7 +791,12 @@ class FloorplanMixin:
                 grid_rows.append(ft.Row(row_cells, spacing=3, alignment=ft.MainAxisAlignment.CENTER))
             content_area.controls = [
                 ft.Text("タップして部屋を選択", size=11, color=ft.Colors.GREY_600),
-                ft.Column(grid_rows, spacing=3, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Column(
+                    grid_rows, spacing=3,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    scroll=ft.ScrollMode.AUTO,
+                    height=min(400, rows * (cs_h + 3)),
+                ),
             ]
             self._safe_update(content_area)
 
@@ -739,17 +805,35 @@ class FloorplanMixin:
             if not cell:
                 set_location(f"({rr+1},{cc+1})")
                 return
-            path_text.value = cell.get("room", "")
-            self._safe_update(path_text)
-            furn = cell.get("furniture", [])
+            room = room_of(cell)
+            furn = furniture_names(cell)
             if not furn:
-                set_location(cell.get("room", ""))
+                set_location(cell_label(cell, rr, cc))
                 return
-            items = []
-            for f in furn:
+            display = room or cell_label(cell, rr, cc)
+            path_text.value = display
+            self._safe_update(path_text)
+            items = [
+                ft.Container(
+                    content=ft.Row([
+                        ft.Text(f"「{display}」をそのまま選ぶ", size=13, weight=ft.FontWeight.W_500, expand=True),
+                        ft.Text("›", size=16, color=ft.Colors.GREY_500),
+                    ]),
+                    padding=10,
+                    bgcolor=ft.Colors.TEAL_50,
+                    border=ft.Border.all(1, ft.Colors.TEAL_200),
+                    border_radius=6,
+                    ink=True,
+                    on_click=lambda ev: set_location(display),
+                )
+            ]
+            for f in cell.get("furniture", []):
+                fname = (f.get("name") or "").strip()
+                if not fname:
+                    continue
                 items.append(ft.Container(
                     content=ft.Row([
-                        ft.Text(f.get("name", ""), size=14, weight=ft.FontWeight.W_500, expand=True),
+                        ft.Text(fname, size=14, weight=ft.FontWeight.W_500, expand=True),
                         ft.Text("›", size=16, color=ft.Colors.GREY_500),
                     ]),
                     padding=12,
@@ -757,13 +841,13 @@ class FloorplanMixin:
                     border=ft.Border.all(1, ft.Colors.AMBER_200),
                     border_radius=6,
                     ink=True,
-                    on_click=lambda ev, fn=f.get("name", ""): show_spot_list(rr, cc, fn),
+                    on_click=lambda ev, fn=fname: show_spot_list(rr, cc, fn),
                 ))
             content_area.controls = [
                 ft.TextButton("← 部屋一覧に戻る", on_click=lambda ev: show_room_grid()),
                 ft.Divider(height=2),
-                ft.Text("家具を選んでください", size=11, color=ft.Colors.GREY_600),
-                ft.Column(items, spacing=4),
+                ft.Text("家具を選ぶか、部屋をそのまま選んでください", size=11, color=ft.Colors.GREY_600),
+                ft.Column(items, spacing=4, scroll=ft.ScrollMode.AUTO, height=min(320, len(items) * 54)),
             ]
             self._safe_update(content_area)
 
@@ -772,11 +856,12 @@ class FloorplanMixin:
             if not cell:
                 set_location(f"({rr+1},{cc+1})")
                 return
-            furn = next((f for f in cell.get("furniture", []) if f.get("name") == furn_name), None)
+            room = room_of(cell)
+            furn = next((f for f in cell.get("furniture", []) if (f.get("name") or "").strip() == furn_name), None)
             if not furn or not furn.get("spots"):
-                set_location(f"{cell.get('room', '')} > {furn_name}")
+                set_location(join_path(room, furn_name))
                 return
-            path_text.value = f"{cell.get('room', '')} > {furn_name}"
+            path_text.value = join_path(room, furn_name)
             self._safe_update(path_text)
             items = []
             for s in furn.get("spots", []):
@@ -786,13 +871,13 @@ class FloorplanMixin:
                     bgcolor=ft.Colors.AMBER_100,
                     border_radius=6,
                     ink=True,
-                    on_click=lambda ev, sp=s: set_location(f"{cell.get('room', '')} > {furn_name} > {sp}"),
+                    on_click=lambda ev, sp=s: set_location(join_path(room, furn_name, sp)),
                 ))
             content_area.controls = [
                 ft.TextButton("← 家具一覧に戻る", on_click=lambda ev: show_furniture_list(rr, cc)),
                 ft.Divider(height=2),
                 ft.Text("スポットを選んでください", size=11, color=ft.Colors.GREY_600),
-                ft.Column(items, spacing=4),
+                ft.Column(items, spacing=4, scroll=ft.ScrollMode.AUTO, height=min(320, len(items) * 44)),
             ]
             self._safe_update(content_area)
 
@@ -800,16 +885,16 @@ class FloorplanMixin:
             self.location_ref.current.value = loc_text
             self.location_ref.current.update()
             dlg.open = False
-            dlg.update()
+            self._safe_update(dlg)
 
         show_room_grid()
         dlg = ft.AlertDialog(
             modal=True,
             title=path_text,
-            content=ft.Column([content_area], tight=True, spacing=8, width=300),
+            content=ft.Column([content_area], tight=True, spacing=8, width=320),
             actions=[ft.TextButton("キャンセル", on_click=lambda ev: setattr(dlg, 'open', False) or dlg.update())],
         )
-        e.page.show_dialog(dlg)
+        self.page.show_dialog(dlg)
 
     def on_resize_click(self, e):
         try:

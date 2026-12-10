@@ -123,6 +123,78 @@ class FloorplanPhase1Test(unittest.TestCase):
         # 空文字は無視
         self.assertFalse(self.app.register_furniture_name("   "))
 
+    # ---- 記録タブ: 間取りから場所を選ぶ ----
+    def _open_selector(self):
+        class FakeRef:
+            def __init__(self):
+                self.current = type("C", (), {"value": "", "update": lambda self: None})()
+
+        class FakeEvent:
+            page = self.app.page
+
+        self.app.location_ref = FakeRef()
+        self.app.show_floorplan_selector(FakeEvent())
+        dlg = self.app.page.dialogs[-1]
+        return dlg, dlg.content.controls[0], self.app.location_ref
+
+    def _user_floorplan(self):
+        self.app.floorplan = {
+            "name": "わが家", "rows": 2, "cols": 2, "cell_size": 80,
+            "cells": [
+                {"r": 0, "c": 0, "room": "リビング",
+                 "furniture": [{"name": "ソファ", "spots": ["クッションの下"]}]},
+                {"r": 0, "c": 1, "room": "キッチン", "furniture": []},
+            ],
+        }
+
+    def _grid_cell(self, content_area, r, c):
+        grid = content_area.controls[1]
+        return grid.controls[r].controls[c]
+
+    def test_selector_shows_user_floorplan_cells(self):
+        self._user_floorplan()
+        _, content_area, _ = self._open_selector()
+        living = self._grid_cell(content_area, 0, 0)
+        texts = [t.value for t in living.content.controls]
+        self.assertIn("リビング", texts)
+        # セル内に家具名も表示される
+        self.assertIn("ソファ", texts)
+        kitchen = self._grid_cell(content_area, 0, 1)
+        self.assertEqual(kitchen.content.controls[0].value, "キッチン")
+
+    def test_selector_picks_cell_without_furniture(self):
+        self._user_floorplan()
+        _, content_area, ref = self._open_selector()
+        self._grid_cell(content_area, 0, 1).on_click(None)
+        self.assertEqual(ref.current.value, "キッチン")
+
+    def test_selector_picks_room_directly(self):
+        self._user_floorplan()
+        _, content_area, ref = self._open_selector()
+        self._grid_cell(content_area, 0, 0).on_click(None)
+        # 家具一覧の先頭「そのまま選ぶ」
+        content_area.controls[3].controls[0].on_click(None)
+        self.assertEqual(ref.current.value, "リビング")
+
+    def test_selector_picks_furniture_and_spot(self):
+        self._user_floorplan()
+        _, content_area, ref = self._open_selector()
+        self._grid_cell(content_area, 0, 0).on_click(None)
+        # 家具「ソファ」を選択
+        content_area.controls[3].controls[1].on_click(None)
+        # スポット「クッションの下」を選択
+        content_area.controls[3].controls[0].on_click(None)
+        self.assertEqual(ref.current.value, "リビング > ソファ > クッションの下")
+
+    def test_selector_empty_floorplan_shows_guidance(self):
+        self.app.floorplan = {
+            "name": "空", "rows": 3, "cols": 3, "cell_size": 80, "cells": [],
+        }
+        _, content_area, _ = self._open_selector()
+        texts = [c.value for c in content_area.controls if hasattr(c, "value")]
+        self.assertIn("まだ間取りが作られていません", texts)
+
+
 
 if __name__ == "__main__":
     unittest.main()
