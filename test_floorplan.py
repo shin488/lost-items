@@ -241,6 +241,81 @@ class HistoryTabSplitTest(unittest.TestCase):
         self.assertEqual(len(app.lost_list_container.controls), 1)
 
 
+class MemberTabTest(unittest.TestCase):
+    """メンバー管理タブ（登録・削除・記録への「なくした人」付け）確認。"""
+
+    class _Page:
+        def __init__(self):
+            self.snackbars = []
+            self.client_storage = type("CS", (), {"set": lambda self, k, v: True})()
+
+        def show_snack_bar(self, snack):
+            self.snackbars.append(snack)
+
+    class _Val:
+        def __init__(self, v=""):
+            self.value = v
+
+        def update(self):
+            pass
+
+    class _Ref:
+        def __init__(self, v=""):
+            self.current = MemberTabTest._Val(v)
+
+    class _App(RecordsMixin):
+        def __init__(self):
+            self.page = MemberTabTest._Page()
+            self.members = ["リナ"]
+            self.records = [
+                {"id": "1", "name": "財布", "category": "財布",
+                 "location": "カバンの中", "location_parts": {},
+                 "lost_by": "リナ", "found_by": "リナ",
+                 "lost_date": "2026-12-01", "found_date": "2026-12-02 10:00",
+                 "resolved": True, "resolution_date": None},
+                {"id": "2", "name": "鍵", "category": "鍵",
+                 "location": "", "location_parts": {},
+                 "lost_by": "", "found_by": "",
+                 "lost_date": "2026-12-03", "found_date": "",
+                 "resolved": False, "resolution_date": None},
+            ]
+            self.member_list_container = ft.Column(spacing=4)
+            self.member_records_container = ft.Column(spacing=10)
+            self.member_input_ref = MemberTabTest._Ref(" ユイ ")
+
+        def refresh(self):
+            self._render_members()
+
+    def _event(self, app, value=None):
+        control = type("C", (), {"value": value})()
+        return type("E", (), {"page": app.page, "control": control})()
+
+    def test_render_members_and_assign_list(self):
+        app = self._App()
+        app._render_members()
+        self.assertEqual(len(app.member_list_container.controls), 1)
+        # 記録ごとの付け直しリストが全記録分ある（新しい順）
+        self.assertEqual(len(app.member_records_container.controls), 2)
+        first_dd = app.member_records_container.controls[0].controls[0].controls[1]
+        self.assertEqual(first_dd.value, "")  # 鍵（未解決）の現在のなくした人
+
+    def test_add_member_appends_and_clears_input(self):
+        app = self._App()
+        app.on_add_member(self._event(app))
+        self.assertEqual(app.members, ["リナ", "ユイ"])
+        self.assertEqual(app.member_input_ref.current.value, "")
+
+    def test_assign_lost_by_updates_record(self):
+        app = self._App()
+        app.on_assign_lost_by(self._event(app, value="リナ"), "2")
+        self.assertEqual(app.records[1]["lost_by"], "リナ")
+
+    def test_delete_member_blocked_when_used(self):
+        app = self._App()
+        app._delete_member("リナ")
+        self.assertEqual(app.members, ["リナ"])
+
+
 
 if __name__ == "__main__":
     unittest.main()

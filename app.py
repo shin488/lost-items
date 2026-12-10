@@ -93,6 +93,7 @@ class LostItemsApp(
         self.search_person_ref = ft.Ref[ft.Dropdown]()
         self.lost_by_ref = ft.Ref[ft.Dropdown]()
         self.found_by_ref = ft.Ref[ft.Dropdown]()
+        self.member_input_ref = ft.Ref[ft.TextField]()
         self.found_flag = "いいえ"
         self.search_dropdown_ref = ft.Ref[ft.Dropdown]()
 
@@ -102,6 +103,8 @@ class LostItemsApp(
         self.simulation_container = ft.Column(spacing=4)
         self.found_list_container = ft.Column(spacing=4)
         self.lost_list_container = ft.Column(spacing=4)
+        self.member_list_container = ft.Column(spacing=4)
+        self.member_records_container = ft.Column(spacing=10)
         self.ranking_container = ft.Column(spacing=8)
         self.analysis_container = ft.Column(spacing=8)
         self.analysis_progress = ft.ProgressBar(visible=False, color=ft.Colors.TEAL_600)
@@ -260,7 +263,7 @@ class LostItemsApp(
                         expand=True,
                     ),
                     ft.TextButton("カテゴリ管理", on_click=self.show_category_dialog),
-                    ft.TextButton("メンバー管理", on_click=self.show_member_dialog),
+                    ft.TextButton("メンバー管理", on_click=lambda e: self._goto_member_tab()),
                 ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 ft.Row([
                     ft.Dropdown(
@@ -372,6 +375,36 @@ class LostItemsApp(
         ranking_view = self._wrap_tab_view([self.ranking_container])
         analysis_view = self._wrap_tab_view([self.analysis_progress, self.analysis_container])
 
+        member_card = make_card(
+            ft.Column([
+                ft.Row([
+                    ft.TextField(ref=self.member_input_ref, label="メンバー名",
+                                 hint_text="例: リナ", expand=True),
+                    ft.FilledButton("追加", on_click=self.on_add_member),
+                ], spacing=6),
+                ft.Text("登録したメンバーは、記録・編集・検索の「なくした人」選択肢になります。",
+                        size=11, color=INK_MUTED, italic=True),
+                self.member_list_container,
+            ], spacing=10, tight=True),
+            accent_color=INK_TEAL,
+        )
+
+        member_assign_card = make_card(
+            ft.Column([
+                ft.Text("記録の「なくした人」を選ぶ", size=14, weight=ft.FontWeight.BOLD, color=INK_TEAL),
+                ft.Text("各記録のプルダウンで、なくした人を付け直せます。その人の癖で予測されます。",
+                        size=11, color=INK_MUTED, italic=True),
+                self.member_records_container,
+            ], spacing=10, tight=True),
+            accent_color=ACCENT_CORAL,
+        )
+
+        member_view = self._wrap_tab_view([
+            make_memo_header("家族メンバーの登録と記録への人物付け", "メンバー管理"),
+            member_card,
+            member_assign_card,
+        ])
+
         tabs = ft.Tabs(
             content=ft.Column([
                 ft.Container(
@@ -384,6 +417,7 @@ class LostItemsApp(
                             ft.Tab(label="間取り"),
                             ft.Tab(label="ランキング"),
                             ft.Tab(label="分析"),
+                            ft.Tab(label="メンバー管理"),
                         ],
                         indicator_color=ACCENT_CORAL,
                         label_color=INK_TEAL,
@@ -393,11 +427,11 @@ class LostItemsApp(
                     border=ft.Border.only(bottom=ft.BorderSide(1, RULE_COLOR)),
                 ),
                 ft.TabBarView(
-                    controls=[search_view, record_view, found_view, lost_view, floorplan_view, ranking_view, analysis_view],
+                    controls=[search_view, record_view, found_view, lost_view, floorplan_view, ranking_view, analysis_view, member_view],
                     expand=True,
                 ),
             ], expand=True, spacing=0),
-            length=7,
+            length=8,
             selected_index=0,
             expand=True,
             on_change=lambda e: self.refresh_analysis()

@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import datetime
 import json
 import uuid
@@ -488,83 +489,118 @@ class RecordsMixin:
         )
         e.page.show_dialog(dlg)
 
-    def show_member_dialog(self, e):
+    def _goto_member_tab(self):
+        tabs = getattr(self, "tabs", None)
+        if tabs is not None:
+            tabs.selected_index = 7
+            tabs.update()
+
+    def on_add_member(self, e):
+        ref = getattr(self, "member_input_ref", None)
+        if ref is None or getattr(ref, "current", None) is None:
+            return
+        name = (ref.current.value or "").strip()
+        if not name:
+            e.page.show_snack_bar(ft.SnackBar(content=ft.Text("メンバー名を入力してください")))
+            return
+        if name in self.members:
+            e.page.show_snack_bar(ft.SnackBar(content=ft.Text("既に登録されています")))
+            return
+        self.members = list(self.members) + [name]
+        storage.save_members(self.members)
+        ref.current.value = ""
+        try:
+            ref.current.update()
+        except Exception:
+            pass
+        self.rebuild_person_dropdowns()
+        self.refresh()
+
+    def _delete_member(self, name):
+        for r in self.records:
+            if (r.get("lost_by") or "").strip() == name or (r.get("found_by") or "").strip() == name:
+                return  # 使用中のメンバーは削除しない
+        self.members = [m for m in self.members if m != name]
+        storage.save_members(self.members)
+        self.rebuild_person_dropdowns()
+        self.refresh()
+
+    def on_assign_lost_by(self, e, rid):
+        idx = self.find_record_idx(rid)
+        if idx is None:
+            return
+        val = (e.control.value or "").strip()
+        self.records[idx]["lost_by"] = val
+        storage.save_records(self.page, self.records)
+        self.refresh()
+        label = val if val else "指定しない"
+        e.page.show_snack_bar(ft.SnackBar(
+            content=ft.Text(f"なくした人を「{label}」に変更しました"),
+            bgcolor=ft.Colors.TEAL_400))
+
+    def _render_members(self):
         members = list(getattr(self, "members", []))
-        member_input = ft.TextField(label="新しいメンバー名", hint_text="例: リナ", expand=True)
-        member_list = ft.Column(spacing=4)
+        lost_counts = Counter()
+        found_counts = Counter()
+        for r in self.records:
+            if (r.get("lost_by") or "").strip():
+                lost_counts[r["lost_by"].strip()] += 1
+            if (r.get("found_by") or "").strip():
+                found_counts[r["found_by"].strip()] += 1
 
-        def safe_update(control):
-            try:
-                if getattr(control, "page", None):
-                    control.update()
-            except Exception:
-                pass
-
-        def refresh_member_ui():
-            used = set()
-            for r in self.records:
-                for key in ("lost_by", "found_by"):
-                    v = (r.get(key) or "").strip()
-                    if v:
-                        used.add(v)
+        if not members:
+            self.member_list_container.controls = [
+                make_empty_state("メンバーがまだ登録されていません",
+                                 "上の入力欄に名前を入れて「追加」を押してください"),
+            ]
+        else:
             rows = []
-            for i, m in enumerate(members):
-                in_use = m in used
-                btn = ft.TextButton("削除",
-                    on_click=(lambda ev, idx=i: delete_member(idx)) if not in_use else None,
-                )
+            for m in members:
+                used = lost_counts.get(m, 0) + found_counts.get(m, 0) > 0
                 rows.append(ft.Row([
-                    ft.Text(m, expand=True, size=14),
-                    ft.Text("使用中" if in_use else "", size=11, color=ft.Colors.GREY_500, italic=True),
-                    btn,
-                ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN))
-            member_list.controls = rows
-            safe_update(member_list)
+                    ft.Text(m, size=14, weight=ft.FontWeight.W_600, expand=True),
+                    ft.Text(f"なくした {lost_counts.get(m, 0)}件 / 見つけた {found_counts.get(m, 0)}件",
+                            size=11, color=ft.Colors.GREY_600),
+                    ft.TextButton("削除",
+                        on_click=(lambda ev, n=m: self._delete_member(n)) if not used else None,
+                        style=ft.ButtonStyle(color=ft.Colors.RED_400) if not used else None),
+                ], spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER))
+            self.member_list_container.controls = rows
 
-        def delete_member(idx):
-            members.pop(idx)
-            self.members = members[:]
-            storage.save_members(self.members)
-            refresh_member_ui()
-            self.rebuild_person_dropdowns()
+        if not self.records:
+            self.member_records_container.controls = [
+                make_empty_state("まだ記録がありません",
+                                 "「記録」タブからなくし物を追加しましょう"),
+            ]
+            return
 
-        def add_member(ev):
-            name = member_input.value.strip()
-            if not name:
-                ev.page.show_snack_bar(ft.SnackBar(content=ft.Text("メンバー名を入力してください")))
-                return
-            if name in members:
-                ev.page.show_snack_bar(ft.SnackBar(content=ft.Text("既に登録されています")))
-                return
-            members.append(name)
-            self.members = members[:]
-            storage.save_members(self.members)
-            member_input.value = ""
-            safe_update(member_input)
-            refresh_member_ui()
-            self.rebuild_person_dropdowns()
-
-        def close_dlg(ev):
-            dlg.open = False
-            safe_update(dlg)
-
-        refresh_member_ui()
-        dlg = ft.AlertDialog(
-            modal=True,
-            title=ft.Text("メンバー管理"),
-            content=ft.Column([
-                ft.Text("なくした人・見つけた人の候補を管理します。\n人ごとに予測の癖が反映されます。",
-                        size=11, color=ft.Colors.GREY_600),
+        items = []
+        for r in reversed(self.records):
+            rid = r.get("id", "")
+            current = (r.get("lost_by") or "").strip()
+            opts = [ft.dropdown.Option("", "指定しない")] + [ft.dropdown.Option(m) for m in members]
+            if current and current not in members:
+                opts.append(ft.dropdown.Option(current))
+            dd = ft.Dropdown(
+                label="なくした人", value=current, options=opts, width=170,
+                on_select=lambda ev, _rid=rid: self.on_assign_lost_by(ev, _rid),
+            )
+            sub = []
+            if r.get("category"):
+                sub.append(f"[{r['category']}]")
+            if r.get("lost_date"):
+                sub.append(str(r["lost_date"]))
+            if (r.get("found_by") or "").strip():
+                sub.append(f"見つけた人: {r['found_by'].strip()}")
+            sub.append("見つかったもの" if r.get("resolved") else "まだ見つかっていないもの")
+            items.append(ft.Column([
                 ft.Row([
-                    member_input,
-                    ft.FilledButton("追加", on_click=add_member),
-                ], tight=True),
-                ft.Divider(height=4),
-                member_list,
-            ], tight=True, spacing=8, width=350),
-            actions=[ft.TextButton("閉じる", on_click=close_dlg)],
-        )
-        e.page.show_dialog(dlg)
+                    ft.Text(r.get("name", ""), size=13, weight=ft.FontWeight.W_600, expand=True),
+                    dd,
+                ], spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Text(" ".join(sub), size=11, color=ft.Colors.GREY_600),
+            ], spacing=2))
+        self.member_records_container.controls = items
 
     def _render_history(self):
         if not self.records:

@@ -11,6 +11,7 @@ class RefreshMixin:
             self._build_result_cards()
         self._render_history()
         self._render_ranking()
+        self._render_members()
         self._update_all()
 
     def _render_location_chips(self):
@@ -66,4 +67,6 @@ class RefreshMixin:
         self.simulation_container.update()
         self.found_list_container.update()
         self.lost_list_container.update()
+        self.member_list_container.update()
+        self.member_records_container.update()
         self.ranking_container.update()
