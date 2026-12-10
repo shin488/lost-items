@@ -1,4 +1,4 @@
-const CACHE = "lost-items-v2"
+const CACHE = "lost-items-v3"
 const PRECACHE = [
   ".",
   "./index.html",

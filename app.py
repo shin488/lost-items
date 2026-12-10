@@ -372,8 +372,7 @@ class LostItemsApp(
             floorplan_palette_card,
         ])
 
-        ranking_view = self._wrap_tab_view([self.ranking_container])
-        analysis_view = self._wrap_tab_view([self.analysis_progress, self.analysis_container])
+        analysis_view = self._wrap_tab_view([self.ranking_container, self.analysis_progress, self.analysis_container])
 
         member_card = make_card(
             ft.Column([
@@ -412,13 +411,17 @@ class LostItemsApp(
                         tabs=[
                             ft.Tab(label="探す"),
                             ft.Tab(label="記録"),
-                            ft.Tab(label="メンバー管理"),
-                            ft.Tab(label="見つかったもの"),
-                            ft.Tab(label="まだ見つかっていないもの"),
+                            ft.Tab(label="メンバー"),
+                            ft.Tab(label="見つかった"),
+                            ft.Tab(label="未解決"),
                             ft.Tab(label="間取り"),
-                            ft.Tab(label="ランキング"),
                             ft.Tab(label="分析"),
                         ],
+                        scrollable=False,
+                        tab_alignment=ft.TabAlignment.FILL,
+                        label_text_style=ft.TextStyle(size=10),
+                        unselected_label_text_style=ft.TextStyle(size=10),
+                        label_padding=ft.Padding.symmetric(horizontal=2, vertical=0),
                         indicator_color=ACCENT_CORAL,
                         label_color=INK_TEAL,
                         unselected_label_color=INK_MUTED,
@@ -427,15 +430,15 @@ class LostItemsApp(
                     border=ft.Border.only(bottom=ft.BorderSide(1, RULE_COLOR)),
                 ),
                 ft.TabBarView(
-                    controls=[search_view, record_view, member_view, found_view, lost_view, floorplan_view, ranking_view, analysis_view],
+                    controls=[search_view, record_view, member_view, found_view, lost_view, floorplan_view, analysis_view],
                     expand=True,
                 ),
             ], expand=True, spacing=0),
-            length=8,
+            length=7,
             selected_index=0,
             expand=True,
             on_change=lambda e: self.refresh_analysis()
-            if e.control.selected_index == 7 else None,
+            if e.control.selected_index == 6 else None,
         )
 
         page.appbar = ft.AppBar(
