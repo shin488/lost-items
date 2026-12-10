@@ -18,7 +18,10 @@ from ui_components import (
     ACCENT_MUSTARD,
     ACCENT_SKY,
     ACCENT_SAGE,
+    ACCENT_LILAC,
+    ACCENT_ROSE,
     BADGE_WARN_BG,
+    HAND_FONT,
 )
 
 
@@ -304,36 +307,109 @@ class AnalysisMixin:
                         ft.Container(ft.Text(f"{cnt}件 {pct:.0f}%", size=10, color=ft.Colors.GREY_600)),
                     ]))
 
-        # 人別（なくした人）— 人が指定された記録がある場合のみ表示
-        person_counts = Counter()
+        # 人別（なくした人）の傾向 — メンバーごとに「よくなくす物・場所・曜日」をカードで表示
+        person_records = {}
         finder_counts = Counter()
         for r in records:
-            if (r.get("lost_by") or "").strip():
-                person_counts[r["lost_by"].strip()] += 1
+            loser = (r.get("lost_by") or "").strip()
+            if loser:
+                person_records.setdefault(loser, []).append(r)
             if (r.get("found_by") or "").strip():
                 finder_counts[r["found_by"].strip()] += 1
-        if person_counts:
+        registered = [m for m in (getattr(self, "members", []) or []) if m]
+        ordered_persons = [m for m in registered if m in person_records]
+        ordered_persons += [
+            p for p, _c in sorted(person_records.items(), key=lambda kv: -len(kv[1]))
+            if p not in ordered_persons
+        ]
+        ordered_persons += [m for m in registered if m not in ordered_persons]
+        if ordered_persons:
             sections.append(ft.Divider(height=16))
-            sections.append(ft.Text("人別（なくした人）", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800))
+            sections.append(ft.Text("人別（なくした人）の傾向", size=18, weight=ft.FontWeight.BOLD, color=INK_TEAL))
             sections.append(ft.Text("検索で人を選ぶと、その人の癖に合わせて予測します",
-                                    size=11, color=ft.Colors.GREY_600, italic=True))
+                                    size=11, color=INK_MUTED, italic=True))
             sections.append(ft.Divider(height=8))
-            ptotal = sum(person_counts.values())
-            for person, cnt in person_counts.most_common():
-                pct = cnt / ptotal * 100 if ptotal else 0
-                brow = [ft.Text(person, size=12, weight=ft.FontWeight.W_600, expand=True)]
-                if finder_counts.get(person):
-                    brow.append(ft.Text(f"見つけた {finder_counts[person]}件",
-                                        size=10, color=ft.Colors.GREY_500, italic=True))
-                brow.append(ft.Text(f"{cnt}件 ({pct:.0f}%)", size=11, color=ft.Colors.GREY_600))
-                sections.append(ft.Column([
-                    ft.Row(brow),
-                    make_bar(pct, ACCENT_SAGE),
-                ], spacing=2))
+            person_accents = [INK_TEAL, ACCENT_CORAL, ACCENT_MUSTARD, ACCENT_SKY,
+                              ACCENT_SAGE, ACCENT_LILAC, ACCENT_ROSE]
+            for pi, person in enumerate(ordered_persons):
+                accent = person_accents[pi % len(person_accents)]
+                recs = person_records.get(person, [])
+                total = len(recs)
+                resolved_n = sum(1 for r in recs if r.get("resolved"))
+                res_pct = resolved_n / total * 100 if total else 0
+                card_controls = [ft.Row([
+                    ft.Text(f"{person}さん", size=18, color=INK_TEAL, font_family=HAND_FONT, expand=True),
+                    ft.Text(f"{total}件", size=12, color=INK_MUTED),
+                    ft.Text(f"解決率 {res_pct:.0f}%", size=12, weight=ft.FontWeight.BOLD, color=accent),
+                    *([ft.Text(f"見つけた {finder_counts[person]}件",
+                               size=11, color=INK_MUTED, italic=True)] if finder_counts.get(person) else []),
+                ], spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER)]
+                if total == 0:
+                    card_controls.append(ft.Text(
+                        "まだ記録がありません", size=12, color=INK_MUTED, italic=True))
+                else:
+                    item_counts = Counter((r.get("name") or "").strip() for r in recs if (r.get("name") or "").strip())
+                    cat_counts = Counter((r.get("category") or "その他") for r in recs)
+                    loc_counts = Counter()
+                    weekday_counts = Counter()
+                    for r in recs:
+                        lp = r.get("location_parts") or {}
+                        combo = ""
+                        if (lp.get("room") or "").strip():
+                            combo = lp["room"].strip()
+                            if (lp.get("furniture") or "").strip():
+                                combo += f" > {lp['furniture'].strip()}"
+                        elif (r.get("location") or "").strip():
+                            parts = [p.strip() for p in r["location"].split(">") if p.strip()]
+                            combo = " > ".join(parts[:2])
+                        if combo:
+                            loc_counts[combo] += 1
+                        d = (r.get("lost_date") or (r.get("found_date") or "")[:10] or "")
+                        try:
+                            weekday_counts[datetime.strptime(d, "%Y-%m-%d").weekday()] += 1
+                        except ValueError:
+                            pass
+                    top_cat, top_cat_n = cat_counts.most_common(1)[0]
+                    card_controls.append(ft.Text(
+                        f"よくあるカテゴリ: {top_cat}（{top_cat_n}件）",
+                        size=12, color=INK_MUTED))
+                    card_controls.append(ft.Text("よくなくす物", size=12, weight=ft.FontWeight.BOLD, color=accent))
+                    for item_name, cnt in item_counts.most_common(3):
+                        pct = cnt / total * 100 if total else 0
+                        card_controls.append(ft.Column([
+                            ft.Row([
+                                ft.Text(item_name, size=12, expand=True),
+                                ft.Text(f"{cnt}件 {pct:.0f}%", size=11, color=INK_MUTED),
+                            ]),
+                            make_bar(pct, accent),
+                        ], spacing=1))
+                    if loc_counts:
+                        loc_total = sum(loc_counts.values())
+                        card_controls.append(ft.Text("よくある場所", size=12, weight=ft.FontWeight.BOLD, color=accent))
+                        for loc_name, cnt in loc_counts.most_common(3):
+                            pct = cnt / loc_total * 100 if loc_total else 0
+                            card_controls.append(ft.Column([
+                                ft.Row([
+                                    ft.Text(loc_name, size=12, expand=True),
+                                    ft.Text(f"{cnt}件 {pct:.0f}%", size=11, color=INK_MUTED),
+                                ]),
+                                make_bar(pct, accent),
+                            ], spacing=1))
+                    if weekday_counts:
+                        wd, wd_n = weekday_counts.most_common(1)[0]
+                        if wd_n >= 2:
+                            card_controls.append(ft.Text(
+                                f"{WEEKDAYS_JP[wd]}によくなくします（{wd_n}件）",
+                                size=12, color=INK_MUTED, italic=True))
+                sections.append(make_card(
+                    ft.Column(card_controls, spacing=6),
+                    padding=14,
+                    accent_color=accent,
+                ))
             unspec = sum(1 for r in records if not (r.get("lost_by") or "").strip())
             if unspec:
                 sections.append(ft.Text(f"人物未指定の記録: {unspec}件（全員の予測に使われます）",
-                                        size=10, color=ft.Colors.GREY_500, italic=True))
+                                        size=10, color=INK_MUTED, italic=True))
 
         return sections
 

@@ -5,6 +5,7 @@ import flet as ft
 
 from mixins.floorplan import FloorplanMixin
 from mixins.records import RecordsMixin
+from mixins.analysis import AnalysisMixin
 from constants import FLOORPLAN_TEMPLATES
 
 
@@ -363,6 +364,70 @@ class NotebookStyleTest(unittest.TestCase):
         note = make_sticky_note("財布", lambda e: None, index=1)
         self.assertIsNotNone(note.rotate)
         self.assertIsNotNone(note.shadow)
+
+
+class AnalysisPersonTrendTest(unittest.TestCase):
+    """分析タブのメンバー別傾向（よくなくす物・場所・曜日）の表示確認。"""
+
+    class _App(AnalysisMixin):
+        def __init__(self):
+            self.cal_year = 2026
+            self.cal_month = 12
+            self.members = ["リナ", "ケン", "ユイ"]
+
+    def _collect_texts(self, controls):
+        texts = []
+        for c in controls:
+            if isinstance(c, ft.Text):
+                texts.append(str(c.value))
+            for attr in ("controls", "content"):
+                child = getattr(c, attr, None)
+                if isinstance(child, list):
+                    texts += self._collect_texts(child)
+                elif child is not None and not isinstance(child, (str, int)):
+                    texts += self._collect_texts([child])
+        return texts
+
+    def test_person_trends_rendered(self):
+        def rec(name, loc, lost_by, category, resolved, lost_date):
+            parts = loc.split(" > ") if loc else []
+            lp = {}
+            if parts:
+                lp["room"] = parts[0]
+            if len(parts) > 1:
+                lp["furniture"] = parts[1]
+            return {
+                "id": name + lost_date, "name": name, "category": category,
+                "location": loc, "location_parts": lp,
+                "lost_by": lost_by, "found_by": lost_by if resolved else "",
+                "lost_date": lost_date,
+                "found_date": "2026-12-06 10:00" if resolved else "",
+                "resolved": resolved, "resolution_date": None,
+            }
+
+        records = [
+            # リナ: 財布をソファでよくなくす（土曜に集中）
+            rec("財布", "リビング > ソファ", "リナ", "財布", True, "2026-12-05"),
+            rec("財布", "リビング > ソファ", "リナ", "財布", True, "2026-12-12"),
+            rec("財布", "玄関 > 鍵置きトレイ", "リナ", "財布", False, "2026-12-01"),
+            # ケン: 鍵を玄関でなくす
+            rec("鍵", "玄関 > 鍵置きトレイ", "ケン", "鍵", True, "2026-12-02"),
+            rec("鍵", "玄関 > 鍵置きトレイ", "ケン", "鍵", False, "2026-12-03"),
+        ]
+        app = self._App()
+        sections = app._build_analysis_sections(records)
+        texts = self._collect_texts(sections)
+        joined = "\n".join(texts)
+        self.assertIn("リナさん", joined)
+        self.assertIn("よくなくす物", joined)
+        self.assertIn("財布", joined)
+        self.assertIn("リビング > ソファ", joined)
+        self.assertIn("土曜によくなくします", joined)
+        self.assertIn("ケンさん", joined)
+        self.assertIn("玄関 > 鍵置きトレイ", joined)
+        # 登録だけあって記録のないメンバーもカードが出る
+        self.assertIn("ユイさん", joined)
+        self.assertIn("まだ記録がありません", joined)
 
 
 
