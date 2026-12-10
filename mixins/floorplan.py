@@ -323,6 +323,10 @@ class FloorplanMixin:
         )
         self.page.show_dialog(dlg)
 
+    def on_floorplan_name_change(self, e):
+        self.floorplan["name"] = (e.control.value or "").strip()
+        storage.save_floorplan(self.floorplan)
+
     def resize_floorplan(self, rows, cols, cell_size=None):
         old_cells = self.floorplan.get("cells", [])
         new_cells = [c for c in old_cells if c.get("r", 0) < rows and c.get("c", 0) < cols]

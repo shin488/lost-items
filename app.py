@@ -56,6 +56,7 @@ class LostItemsApp(
 
         self.categories = storage.load_categories()
         self.floorplan = storage.load_floorplan()
+        self.floorplan.setdefault("name", "マイ間取り")
         self.floorplan.setdefault("cell_size", 80)
         if storage.migrate_floorplan_cells(self.floorplan.get("cells", [])):
             storage.save_floorplan(self.floorplan)
@@ -110,6 +111,13 @@ class LostItemsApp(
             value=str(self.floorplan.get("cell_size", 80)),
             options=cell_size_options,
             width=100,
+        )
+        self.floorplan_name_input = ft.TextField(
+            value=self.floorplan.get("name", ""),
+            label="間取りの名前",
+            hint_text="例: 1階, 2階, 実家",
+            width=300,
+            on_change=self.on_floorplan_name_change,
         )
 
         self.build_furniture_palette()
@@ -219,6 +227,7 @@ class LostItemsApp(
         floorplan_view = ft.Column([
             ft.Text("間取りを設定", size=30, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#0d5563"),
             ft.Text("セルをタップして編集", size=12, color=ft.Colors.GREY_600, italic=True),
+            self.floorplan_name_input,
             ft.Divider(height=8),
             ft.Row([
                 self.rows_input,
