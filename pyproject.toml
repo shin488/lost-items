@@ -1,0 +1,16 @@
+[tool.flet.app]
+# 配布パッケージ（app.zip）に含めないもの。
+# リポジトリには残るが、サイト読み込み時にダウンロードされない。
+exclude = [
+    ".git",
+    "docs",
+    "sync-worker",
+    "test_predict.py",
+    "test_floorplan.py",
+    "test_sync.py",
+    "README.md",
+    "AGENTS.md",
+    ".github",
+    "pwa",
+    "scripts",
+]
