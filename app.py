@@ -10,7 +10,16 @@ from mixins.records import RecordsMixin
 from mixins.floorplan import FloorplanMixin
 from mixins.analysis import AnalysisMixin
 from mixins.refresh import RefreshMixin
-from ui_components import make_card
+from ui_components import (
+    make_card,
+    make_memo_header,
+    PAPER_BG,
+    RULE_COLOR,
+    INK_DARK,
+    INK_TEAL,
+    INK_MUTED,
+    ACCENT_CORAL,
+)
 
 
 class LostItemsApp(
@@ -26,15 +35,15 @@ class LostItemsApp(
 
         page.theme = ft.Theme(
             color_scheme=ft.ColorScheme(
-                primary="#0f7e8c",
+                primary=INK_TEAL,
                 on_primary="#ffffff",
-                primary_container="#d9f0f2",
-                secondary="#d97706",
+                primary_container="#dcecef",
+                secondary=ACCENT_CORAL,
                 on_secondary="#ffffff",
-                secondary_container="#fef3c7",
-                surface="#faf6ef",
-                on_surface="#1a1a2e",
-                surface_container="#ffffff",
+                secondary_container="#fcebe5",
+                surface="#faf5ea",
+                on_surface=INK_DARK,
+                surface_container=PAPER_BG,
             ),
             font_family="M PLUS Rounded 1c",
             use_material3=True,
@@ -189,13 +198,11 @@ class LostItemsApp(
                 ]),
                 self.chips_container,
             ], spacing=10, tight=True),
+            accent_color=INK_TEAL,
         )
 
         search_view = self._wrap_tab_view([
-            ft.Column([
-                ft.Text("焦らず、ゆっくり思い出しましょう", size=13, color="#4a7078", italic=True),
-                ft.Text("なくしものを探す", size=26, weight=ft.FontWeight.BOLD, color="#0d5563"),
-            ], spacing=2),
+            make_memo_header("焦らず、ゆっくり思い出しましょう", "なくしものを探す"),
             search_form_card,
             self.results_container,
             self.simulation_container,
@@ -254,16 +261,14 @@ class LostItemsApp(
                     ft.FilledButton("記録する", on_click=self.on_add_record),
                 ], alignment=ft.MainAxisAlignment.END),
             ], spacing=10, tight=True),
+            accent_color=ACCENT_CORAL,
         )
 
         record_view = self._wrap_tab_view([
-            ft.Column([
-                ft.Text("見つけたらすぐに記録しましょう", size=13, color="#4a7078", italic=True),
-                ft.Text("新しい記録", size=26, weight=ft.FontWeight.BOLD, color="#0d5563"),
-            ], spacing=2),
+            make_memo_header("見つけたらすぐに記録しましょう", "新しい記録"),
             record_form_card,
             ft.Row([
-                ft.Text("記録履歴", size=16, weight=ft.FontWeight.BOLD, color="#0d5563"),
+                ft.Text("記録履歴", size=16, weight=ft.FontWeight.BOLD, color=INK_TEAL),
                 ft.Row([
                     ft.TextButton("エクスポート", on_click=self.show_export_dialog),
                     ft.TextButton("インポート", on_click=self.show_import_dialog),
@@ -282,12 +287,13 @@ class LostItemsApp(
                     self.cell_size_input,
                     ft.FilledButton("更新", on_click=self.on_resize_click),
                 ], spacing=6, wrap=True, run_spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                ft.Text("グリッドサイズ: 最大 30×30", size=11, color=ft.Colors.GREY_500),
+                ft.Text("グリッドサイズ: 最大 30×30", size=11, color=INK_MUTED),
                 ft.Row([
                     ft.TextButton("テンプレートから作成", on_click=self.open_template_selector),
                     self.undo_button,
                 ], spacing=4, wrap=True),
             ], spacing=10, tight=True),
+            accent_color=INK_TEAL,
         )
 
         floorplan_grid_card = make_card(
@@ -298,12 +304,12 @@ class LostItemsApp(
         floorplan_palette_card = make_card(
             ft.Column([
                 ft.Row([
-                    ft.Text("家具を並べる", size=14, weight=ft.FontWeight.BOLD, color="#0d5563", expand=True),
-                    ft.TextButton("✎ パレット編集", on_click=self.open_palette_editor),
+                    ft.Text("家具を並べる", size=14, weight=ft.FontWeight.BOLD, color=INK_TEAL, expand=True),
+                    ft.TextButton("パレット編集", on_click=self.open_palette_editor),
                 ]),
-                ft.Text("家具を選んでから部屋（セル）をタップして配置", size=11, color=ft.Colors.GREY_600, italic=True),
+                ft.Text("家具を選んでから部屋（セル）をタップして配置", size=11, color=INK_MUTED, italic=True),
                 self.furniture_palette,
-                ft.Divider(height=4),
+                ft.Divider(height=4, color=RULE_COLOR),
                 ft.TextButton("すべてリセット",
                     on_click=lambda e: (
                         self.resize_floorplan(3, 3, 80),
@@ -311,13 +317,11 @@ class LostItemsApp(
                     ),
                     style=ft.ButtonStyle(color=ft.Colors.RED_400)),
             ], spacing=8, tight=True),
+            accent_color="#d99b26",
         )
 
         floorplan_view = self._wrap_tab_view([
-            ft.Column([
-                ft.Text("セルをタップして編集", size=13, color="#4a7078", italic=True),
-                ft.Text("間取りを設定", size=26, weight=ft.FontWeight.BOLD, color="#0d5563"),
-            ], spacing=2),
+            make_memo_header("セルをタップして編集", "間取りを設定"),
             floorplan_settings_card,
             floorplan_grid_card,
             floorplan_palette_card,
@@ -328,17 +332,21 @@ class LostItemsApp(
 
         tabs = ft.Tabs(
             content=ft.Column([
-                ft.TabBar(
-                    tabs=[
-                        ft.Tab(label="探す"),
-                        ft.Tab(label="記録"),
-                        ft.Tab(label="間取り"),
-                        ft.Tab(label="ランキング"),
-                        ft.Tab(label="分析"),
-                    ],
-                    indicator_color="#0f7e8c",
-                    label_color="#0f7e8c",
-                    unselected_label_color="#5c6f73",
+                ft.Container(
+                    content=ft.TabBar(
+                        tabs=[
+                            ft.Tab(label="探す"),
+                            ft.Tab(label="記録"),
+                            ft.Tab(label="間取り"),
+                            ft.Tab(label="ランキング"),
+                            ft.Tab(label="分析"),
+                        ],
+                        indicator_color=ACCENT_CORAL,
+                        label_color=INK_TEAL,
+                        unselected_label_color=INK_MUTED,
+                    ),
+                    bgcolor="#f3ebda",
+                    border=ft.Border.only(bottom=ft.BorderSide(1, RULE_COLOR)),
                 ),
                 ft.TabBarView(
                     controls=[search_view, record_view, floorplan_view, ranking_view, analysis_view],
@@ -354,14 +362,14 @@ class LostItemsApp(
 
         page.appbar = ft.AppBar(
             title=ft.Row([ft.Text("なくしもの探知機", weight=ft.FontWeight.BOLD)], tight=True),
-            bgcolor="#0f7e8c",
-            color=ft.Colors.WHITE,
+            bgcolor=INK_TEAL,
+            color="#fdfaf3",
             center_title=True,
             actions=[
                 ft.TextButton("エクスポート", on_click=self.show_export_dialog,
-                              style=ft.ButtonStyle(color=ft.Colors.WHITE)),
+                              style=ft.ButtonStyle(color="#fdfaf3")),
                 ft.TextButton("インポート", on_click=self.show_import_dialog,
-                              style=ft.ButtonStyle(color=ft.Colors.WHITE)),
+                              style=ft.ButtonStyle(color="#fdfaf3")),
             ],
         )
 
@@ -372,7 +380,7 @@ class LostItemsApp(
                 gradient=ft.LinearGradient(
                     begin=ft.Alignment.TOP_LEFT,
                     end=ft.Alignment.BOTTOM_RIGHT,
-                    colors=["#fdf8f0", "#f6e7d2", "#e8f1f0"],
+                    colors=["#fcf8ef", "#f4ebd7"],
                 ),
                 content=ft.SafeArea(expand=True, content=tabs),
             )

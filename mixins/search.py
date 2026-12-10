@@ -106,35 +106,50 @@ class SearchMixin:
             )
         rc.append(ft.Divider(height=4))
 
-        from ui_components import make_bar
+        from ui_components import make_bar, make_card, PAPER_BG, INK_DARK, INK_TEAL, INK_MUTED, RULE_COLOR
 
         matched_records = [
             r for r in self.get_filtered() if utils.fuzzy_match(name, r.get("name", ""))
         ]
         for loc, w, pct, is_top in self.results:
-            color = ft.Colors.TEAL_700 if is_top else ft.Colors.TEAL_600
+            color = INK_TEAL if is_top else "#4c83a6"
             contributing = [r for r in matched_records if r.get("location", "") == loc]
             contrib_text = ""
             if contributing:
                 tops = contributing[:3]
                 names_list = list(dict.fromkeys(r["name"] for r in tops))
                 contrib_text = "根拠: " + ", ".join(names_list)
-            card = ft.Container(
-                content=ft.Column([
-                    ft.Row([
-                        ft.Text(loc, size=13, weight=(
-                            ft.FontWeight.BOLD if is_top else ft.FontWeight.W_500), expand=True),
-                        ft.Text(f"{pct:.0f}%", size=12, weight=ft.FontWeight.BOLD, color=color),
-                    ]),
-                    make_bar(pct, ft.Colors.TEAL_500 if is_top else ft.Colors.TEAL_200),
-                    ft.Text(contrib_text, size=10, color=ft.Colors.GREY_500, italic=True)
+            title_row = [
+                ft.Text(
+                    loc,
+                    size=13,
+                    color=INK_DARK,
+                    weight=(ft.FontWeight.BOLD if is_top else ft.FontWeight.W_500),
+                    expand=True,
+                ),
+            ]
+            if is_top:
+                title_row.append(
+                    ft.Container(
+                        content=ft.Text("最有力", size=10, color=ft.Colors.WHITE, weight=ft.FontWeight.BOLD),
+                        padding=ft.Padding.symmetric(horizontal=7, vertical=2),
+                        bgcolor=INK_TEAL,
+                        border_radius=4,
+                    )
+                )
+            title_row.append(ft.Text(f"{pct:.0f}%", size=12, weight=ft.FontWeight.BOLD, color=color))
+            card = make_card(
+                ft.Column([
+                    ft.Row(title_row, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                    make_bar(pct, INK_TEAL if is_top else "#7fb3ba"),
+                    ft.Text(contrib_text, size=10, color=INK_MUTED, italic=True)
                     if contrib_text else ft.Container(),
-                ], spacing=4),
+                ], spacing=4, tight=True),
                 padding=10,
-                bgcolor=ft.Colors.with_opacity(0.96, "#eef8f7") if is_top
-                else ft.Colors.with_opacity(0.92, ft.Colors.WHITE),
-                border=ft.Border.all(1, ft.Colors.TEAL_400 if is_top else ft.Colors.TEAL_100),
-                border_radius=10,
+                bgcolor="#f2f8f7" if is_top else PAPER_BG,
+                border_color=RULE_COLOR,
+                border_radius=8,
+                accent_color=INK_TEAL if is_top else "#d0c4ae",
             )
             rc.append(card)
         self.results_container.controls = rc

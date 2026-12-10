@@ -4,7 +4,16 @@ import uuid
 
 import flet as ft
 import storage
-from ui_components import make_tappable_btn, make_empty_state
+from ui_components import (
+    make_tappable_btn,
+    make_empty_state,
+    make_card,
+    PAPER_BG,
+    RULE_COLOR,
+    INK_DARK,
+    INK_TEAL,
+    INK_MUTED,
+)
 
 
 class RecordsMixin:
@@ -14,11 +23,11 @@ class RecordsMixin:
         if yes_btn is None or no_btn is None:
             return
         is_found = (self.found_flag == "はい")
-        active_style = ft.ButtonStyle(bgcolor="#0f7e8c", color=ft.Colors.WHITE)
+        active_style = ft.ButtonStyle(bgcolor=INK_TEAL, color=ft.Colors.WHITE)
         inactive_style = ft.ButtonStyle(
-            bgcolor=ft.Colors.with_opacity(0.85, ft.Colors.WHITE),
-            color="#0d5563",
-            side=ft.BorderSide(1, ft.Colors.TEAL_200),
+            bgcolor=PAPER_BG,
+            color=INK_TEAL,
+            side=ft.BorderSide(1, RULE_COLOR),
         )
         yes_btn.style = active_style if is_found else inactive_style
         no_btn.style = inactive_style if is_found else active_style
@@ -397,16 +406,30 @@ class RecordsMixin:
             trailing_btns.append(make_tappable_btn("削除",
                 lambda e, rid=rid, n=r.get("name", ""): self.confirm_delete(rid, n),
                 color=ft.Colors.RED_400))
-            card = ft.Container(
-                content=ft.Column([
-                    ft.Text(r.get("name", ""), size=15, weight=ft.FontWeight.W_600, color="#1a1a2e"),
-                    ft.Text(subtitle, size=13, color=ft.Colors.GREY_700),
+            card = make_card(
+                ft.Column([
+                    ft.Row([
+                        ft.Text(r.get("name", ""), size=15, weight=ft.FontWeight.W_600, color=INK_DARK, expand=True),
+                        ft.Container(
+                            content=ft.Text(
+                                "解決済み" if resolved else "未解決",
+                                size=10,
+                                weight=ft.FontWeight.W_600,
+                                color="#236645" if resolved else "#9a5400",
+                            ),
+                            padding=ft.Padding.symmetric(horizontal=7, vertical=2),
+                            bgcolor="#e6f3ec" if resolved else "#fef3c7",
+                            border_radius=4,
+                        ),
+                    ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                    ft.Text(subtitle, size=13, color=INK_MUTED),
                     ft.Row(trailing_btns, spacing=4, run_spacing=4, wrap=True, alignment=ft.MainAxisAlignment.END),
                 ], spacing=4, tight=True),
                 padding=ft.Padding.symmetric(horizontal=12, vertical=10),
-                bgcolor=ft.Colors.with_opacity(0.92, ft.Colors.WHITE),
-                border=ft.Border.all(1, ft.Colors.AMBER_100),
-                border_radius=10,
+                bgcolor=PAPER_BG,
+                border_color=RULE_COLOR,
+                border_radius=8,
+                accent_color="#2e8b57" if resolved else "#d99b26",
                 margin=ft.Margin.only(bottom=6),
             )
             if resolved:
@@ -416,10 +439,10 @@ class RecordsMixin:
 
         children = []
         if found_cards:
-            children.append(ft.Text("見つかったもの", size=16, weight=ft.FontWeight.BOLD, color="#0d5563"))
+            children.append(ft.Text("見つかったもの", size=16, weight=ft.FontWeight.BOLD, color=INK_TEAL))
             children.extend(found_cards)
         if lost_cards:
-            children.append(ft.Text("まだ見つかっていないもの", size=16, weight=ft.FontWeight.BOLD, color="#0d5563"))
+            children.append(ft.Text("まだ見つかっていないもの", size=16, weight=ft.FontWeight.BOLD, color=INK_TEAL))
             children.extend(lost_cards)
         self.history_container.controls = children
 
@@ -434,25 +457,50 @@ class RecordsMixin:
         name_counts = Counter(r.get("name", "") for r in self.records if r.get("name", "")).most_common()
         total = len(self.records)
         rc = [
-            ft.Text("よくなくした物ランキング", size=18, weight=ft.FontWeight.BOLD, color="#0d5563"),
-            ft.Text(f"全 {total} 件の記録", size=12, color=ft.Colors.GREY_600, italic=True),
-            ft.Divider(height=8),
+            ft.Column([
+                ft.Text("よくなくした物ランキング", size=22, weight=ft.FontWeight.BOLD, color=INK_TEAL),
+                ft.Text(f"全 {total} 件の記録", size=12, color=INK_MUTED, italic=True),
+            ], spacing=2),
+            ft.Divider(height=8, color=RULE_COLOR),
         ]
+        rank_colors = {
+            1: ("#d99b26", "#fef9e7"),
+            2: ("#6c7a89", "#f2f4f7"),
+            3: ("#b87333", "#faefe6"),
+        }
         for rank, (name, cnt) in enumerate(name_counts, 1):
             pct = cnt / total * 100
+            accent, badge_bg = rank_colors.get(rank, ("#c8beaa", "#f7f1e3"))
             rc.append(
-                ft.Card(
-                    ft.ListTile(
-                        title=ft.Row([
-                            ft.Text(f"#{rank}", size=13, color=ft.Colors.GREY_500),
-                            ft.Text(name, size=16, weight=ft.FontWeight.W_500),
-                        ]),
-                        subtitle=ft.Text(f"{cnt}回 ({pct:.1f}%)", size=13, color=ft.Colors.GREY_600),
-                        trailing=ft.TextButton("探す",
-                            on_click=lambda e, n=name: self.search_from_history(n),
+                make_card(
+                    ft.Row([
+                        ft.Container(
+                            content=ft.Text(
+                                f"#{rank}",
+                                size=12,
+                                weight=ft.FontWeight.BOLD,
+                                color=INK_DARK if rank > 3 else accent,
+                            ),
+                            padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+                            bgcolor=badge_bg,
+                            border=ft.Border.all(1, accent),
+                            border_radius=4,
                         ),
-                    ),
-                    margin=3,
+                        ft.Column([
+                            ft.Text(name, size=15, weight=ft.FontWeight.W_600, color=INK_DARK),
+                            ft.Text(f"{cnt}回 ({pct:.1f}%)", size=12, color=INK_MUTED),
+                        ], spacing=1, expand=True),
+                        make_tappable_btn(
+                            "探す",
+                            lambda e, n=name: self.search_from_history(n),
+                        ),
+                    ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                    padding=ft.Padding.symmetric(horizontal=12, vertical=10),
+                    bgcolor=PAPER_BG,
+                    border_color=RULE_COLOR,
+                    border_radius=8,
+                    accent_color=accent if rank <= 3 else None,
+                    margin=ft.Margin.only(bottom=6),
                 )
             )
         self.ranking_container.controls = rc

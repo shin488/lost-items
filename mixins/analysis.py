@@ -4,7 +4,17 @@ import calendar
 
 import flet as ft
 from constants import WEEKDAYS_JP
-from ui_components import make_bar, make_card, make_empty_state
+from ui_components import (
+    make_bar,
+    make_card,
+    make_empty_state,
+    PAPER_BG,
+    PAPER_ALT_BG,
+    RULE_COLOR,
+    INK_DARK,
+    INK_TEAL,
+    INK_MUTED,
+)
 
 
 class AnalysisMixin:
@@ -113,11 +123,11 @@ class AnalysisMixin:
                     )
                     week_row.append(container)
             cal_grid.controls.append(ft.Row(week_row, spacing=2, alignment=ft.MainAxisAlignment.CENTER))
-        sections.append(make_card(ft.Column([cal_header, cal_grid], spacing=8), padding=14))
+        sections.append(make_card(ft.Column([cal_header, cal_grid], spacing=8), padding=14, accent_color=INK_TEAL))
 
-        sections.append(ft.Divider(height=16))
-        sections.append(ft.Text("解決状況分析", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800))
-        sections.append(ft.Divider(height=8))
+        sections.append(ft.Divider(height=16, color=RULE_COLOR))
+        sections.append(ft.Text("解決状況分析", size=18, weight=ft.FontWeight.BOLD, color=INK_TEAL))
+        sections.append(ft.Divider(height=8, color=RULE_COLOR))
 
         resolved_records = [r for r in records if r.get("resolved")]
         unresolved_records = [r for r in records if not r.get("resolved")]
@@ -129,34 +139,49 @@ class AnalysisMixin:
         sections.append(ft.Row([
             ft.Container(
                 ft.Column([
-                    ft.Text("解決済み", size=11, color=ft.Colors.GREY_600),
-                    ft.Text(str(resolved_total), size=22, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_700),
+                    ft.Text("解決済み", size=11, color=INK_MUTED),
+                    ft.Text(str(resolved_total), size=22, weight=ft.FontWeight.BOLD, color="#2e8b57"),
                 ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=1),
                 padding=10, border_radius=8,
-                bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.AMBER_50), expand=True,
-                border=ft.Border.all(1, ft.Colors.ORANGE_100),
+                bgcolor=PAPER_BG, expand=True,
+                border=ft.Border.only(
+                    top=ft.BorderSide(3, "#2e8b57"),
+                    left=ft.BorderSide(1, RULE_COLOR),
+                    right=ft.BorderSide(1, RULE_COLOR),
+                    bottom=ft.BorderSide(1, RULE_COLOR),
+                ),
             ),
             ft.Container(
                 ft.Column([
-                    ft.Text("未解決", size=11, color=ft.Colors.GREY_600),
-                    ft.Text(str(unresolved_total), size=22, weight=ft.FontWeight.BOLD, color=ft.Colors.BROWN_700),
+                    ft.Text("未解決", size=11, color=INK_MUTED),
+                    ft.Text(str(unresolved_total), size=22, weight=ft.FontWeight.BOLD, color="#c96b2c"),
                 ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=1),
                 padding=10, border_radius=8,
-                bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.ORANGE_50), expand=True,
-                border=ft.Border.all(1, ft.Colors.BROWN_200),
+                bgcolor=PAPER_ALT_BG, expand=True,
+                border=ft.Border.only(
+                    top=ft.BorderSide(3, "#d99b26"),
+                    left=ft.BorderSide(1, RULE_COLOR),
+                    right=ft.BorderSide(1, RULE_COLOR),
+                    bottom=ft.BorderSide(1, RULE_COLOR),
+                ),
             ),
             ft.Container(
                 ft.Column([
-                    ft.Text("解決率", size=11, color=ft.Colors.GREY_600),
-                    ft.Text(f"{resolved_pct:.0f}%", size=22, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800),
+                    ft.Text("解決率", size=11, color=INK_MUTED),
+                    ft.Text(f"{resolved_pct:.0f}%", size=22, weight=ft.FontWeight.BOLD, color=INK_TEAL),
                 ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=1),
                 padding=10, border_radius=8,
-                bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.AMBER_50), expand=True,
-                border=ft.Border.all(1, ft.Colors.ORANGE_100),
+                bgcolor=PAPER_BG, expand=True,
+                border=ft.Border.only(
+                    top=ft.BorderSide(3, INK_TEAL),
+                    left=ft.BorderSide(1, RULE_COLOR),
+                    right=ft.BorderSide(1, RULE_COLOR),
+                    bottom=ft.BorderSide(1, RULE_COLOR),
+                ),
             ),
         ], spacing=6))
-        sections.append(make_bar(resolved_pct, ft.Colors.TEAL_600))
-        sections.append(ft.Text(f"解決率 {resolved_pct:.0f}%", size=12, color=ft.Colors.GREY_600, italic=True))
+        sections.append(make_bar(resolved_pct, INK_TEAL))
+        sections.append(ft.Text(f"解決率 {resolved_pct:.0f}%", size=12, color=INK_MUTED, italic=True))
 
         time_diffs = []
         for r in resolved_records:

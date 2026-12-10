@@ -1,4 +1,5 @@
 import flet as ft
+from ui_components import make_sticky_note, INK_MUTED
 
 
 class RefreshMixin:
@@ -20,23 +21,21 @@ class RefreshMixin:
             )
         )
         loc_chips = []
-        for loc in locs[:10]:
-            chip = ft.Container(
-                content=ft.Text(loc, size=12),
-                padding=8,
-                bgcolor=ft.Colors.AMBER_100,
-                border_radius=10,
-                on_click=lambda e, l=loc: (
+        for idx, loc in enumerate(locs[:10]):
+            chip = make_sticky_note(
+                loc,
+                lambda e, l=loc: (
                     setattr(self.location_ref.current, 'value', l),
                     self.location_ref.current.update(),
                 ),
-                ink=True,
+                index=idx,
+                size=12,
             )
             loc_chips.append(chip)
         if loc_chips:
             self.location_chips_container.controls = [
-                ft.Text("よく使う場所 (タップで入力):", size=11, color=ft.Colors.GREY_600),
-                ft.Row(loc_chips, wrap=True, spacing=4),
+                ft.Text("よく使う場所 (タップで入力):", size=11, color=INK_MUTED),
+                ft.Row(loc_chips, wrap=True, spacing=6, run_spacing=6),
             ]
         else:
             self.location_chips_container.controls = []
@@ -49,14 +48,12 @@ class RefreshMixin:
             )
         )
         chips = []
-        for name in unique:
-            chip = ft.Container(
-                content=ft.Text(name, size=13),
-                padding=ft.Padding.symmetric(horizontal=10, vertical=6),
-                bgcolor=ft.Colors.AMBER_100,
-                border_radius=12,
-                on_click=lambda e, n=name: self.search_from_history(n),
-                ink=True,
+        for idx, name in enumerate(unique):
+            chip = make_sticky_note(
+                name,
+                lambda e, n=name: self.search_from_history(n),
+                index=idx,
+                size=13,
             )
             chips.append(chip)
         self.chips_container.controls = (

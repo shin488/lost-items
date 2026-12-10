@@ -10,6 +10,22 @@ from constants import (
     FLOORPLAN_TEMPLATES,
     ROOM_NAME_PRESETS,
 )
+from ui_components import PAPER_BG, RULE_COLOR, INK_DARK, INK_TEAL
+
+_ROOM_PALETTE = [
+    (("リビング", "居間"), ("#fef9e7", "#d99b26")),
+    (("キッチン", "台所"), ("#eef8f5", "#2a9d8f")),
+    (("寝室", "子ども", "書斎"), ("#f4f1fa", "#7b6ba8")),
+    (("浴室", "洗面", "トイレ", "風呂"), ("#eef5fb", "#4c83a6")),
+    (("玄関", "廊下", "ベランダ", "庭"), ("#fdf2ee", "#d96b43")),
+]
+
+
+def _room_note_colors(room_name):
+    for keywords, colors in _ROOM_PALETTE:
+        if any(k in room_name for k in keywords):
+            return colors
+    return (PAPER_BG, INK_TEAL)
 
 
 class FloorplanMixin:
@@ -68,17 +84,25 @@ class FloorplanMixin:
                             overflow=ft.TextOverflow.ELLIPSIS,
                         )
                     ]
-                stack_content = [
-                    ft.Container(
-                        content=ft.Column(inner, horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=1, tight=True),
-                    ),
-                ]
+                if cell:
+                    bg, accent = _room_note_colors(label)
+                    cell_border = ft.Border.only(
+                        left=ft.BorderSide(4, accent),
+                        top=ft.BorderSide(1, RULE_COLOR),
+                        right=ft.BorderSide(1, RULE_COLOR),
+                        bottom=ft.BorderSide(1, RULE_COLOR),
+                    )
+                    cell_radius = ft.BorderRadius.only(top_left=2, bottom_left=2, top_right=6, bottom_right=6)
+                else:
+                    bg = "#f7f1e3"
+                    cell_border = ft.Border.all(1, "#e5dccb")
+                    cell_radius = 4
                 cont = ft.Container(
-                    content=ft.Stack(stack_content, alignment=ft.Alignment.CENTER),
+                    content=ft.Column(inner, horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=1, tight=True),
                     width=cs, height=int(cs * 0.75),
-                    bgcolor=ft.Colors.AMBER_50 if cell else ft.Colors.GREY_200,
-                    border=ft.Border.all(1, ft.Colors.TEAL_300 if cell else ft.Colors.GREY_400),
-                    border_radius=6, alignment=ft.Alignment.CENTER, ink=True,
+                    bgcolor=bg,
+                    border=cell_border,
+                    border_radius=cell_radius, alignment=ft.Alignment.CENTER, ink=True,
                     on_click=lambda e, rr=r, cc=c: self.on_floorplan_cell_click(e, rr, cc),
                 )
                 row_cells.append(cont)
@@ -92,11 +116,17 @@ class FloorplanMixin:
         chips = []
         for name in names:
             chip = ft.Container(
-                content=ft.Text(name, size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800, text_align=ft.TextAlign.CENTER),
-                width=88, height=40,
-                bgcolor=ft.Colors.AMBER_100,
-                border=ft.Border.all(1, ft.Colors.AMBER_200),
-                border_radius=8, alignment=ft.Alignment.CENTER, ink=True,
+                content=ft.Text(name, size=12, weight=ft.FontWeight.W_600, color=INK_DARK, text_align=ft.TextAlign.CENTER),
+                width=92, height=38,
+                bgcolor="#fef9e7",
+                border=ft.Border.only(
+                    left=ft.BorderSide(4, "#d99b26"),
+                    top=ft.BorderSide(1, RULE_COLOR),
+                    right=ft.BorderSide(1, RULE_COLOR),
+                    bottom=ft.BorderSide(1, RULE_COLOR),
+                ),
+                border_radius=ft.BorderRadius.only(top_left=2, bottom_left=2, top_right=6, bottom_right=6),
+                alignment=ft.Alignment.CENTER, ink=True,
                 on_click=lambda e, n=name: self.on_furniture_tap(n),
             )
             self.furniture_chips[name] = chip
@@ -114,8 +144,13 @@ class FloorplanMixin:
     def update_furniture_palette(self):
         for name, chip in self.furniture_chips.items():
             selected = (self.furn_placing == name)
-            chip.bgcolor = ft.Colors.TEAL_100 if selected else ft.Colors.AMBER_100
-            chip.border = ft.Border.all(1, ft.Colors.TEAL_700 if selected else ft.Colors.AMBER_200)
+            chip.bgcolor = "#e3f2ef" if selected else "#fef9e7"
+            chip.border = ft.Border.only(
+                left=ft.BorderSide(5 if selected else 4, INK_TEAL if selected else "#d99b26"),
+                top=ft.BorderSide(1, INK_TEAL if selected else RULE_COLOR),
+                right=ft.BorderSide(1, INK_TEAL if selected else RULE_COLOR),
+                bottom=ft.BorderSide(1, INK_TEAL if selected else RULE_COLOR),
+            )
             self._safe_update(chip)
 
     def register_furniture_name(self, name):
