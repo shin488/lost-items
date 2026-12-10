@@ -301,7 +301,7 @@ class LostItemsApp(
                     src="https://images.pexels.com/photos/11789655/pexels-photo-11789655.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&fit=crop",
                     fit=ft.BoxFit.COVER,
                 ),
-                blur=12,
+                blur=24,
             ),
             ft.Container(expand=True, bgcolor=ft.Colors.with_opacity(0.35, "#f7e8d2")),
             ft.SafeArea(expand=True, content=tabs),
