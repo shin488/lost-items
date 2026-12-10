@@ -443,6 +443,12 @@ class LostItemsApp(
                     ft.TextButton("同期を設定", on_click=self.show_sync_setup_dialog),
                     ft.FilledButton("いますぐ同期", on_click=self.sync_now),
                 ], spacing=6),
+                ft.Divider(height=4, color=RULE_COLOR),
+                ft.Text("バックアップの書き出し・読み込み", size=12, weight=ft.FontWeight.BOLD, color=INK_TEAL),
+                ft.Row([
+                    ft.TextButton("エクスポート", on_click=self.show_export_dialog),
+                    ft.TextButton("インポート", on_click=self.show_import_dialog),
+                ], spacing=6),
             ], spacing=8, tight=True),
             accent_color=INK_TEAL,
         )
@@ -512,12 +518,6 @@ class LostItemsApp(
             bgcolor=INK_TEAL,
             color="#fdfaf3",
             center_title=True,
-            actions=[
-                ft.TextButton("エクスポート", on_click=self.show_export_dialog,
-                              style=ft.ButtonStyle(color="#fdfaf3")),
-                ft.TextButton("インポート", on_click=self.show_import_dialog,
-                              style=ft.ButtonStyle(color="#fdfaf3")),
-            ],
         )
 
         # ノートの罫線風背景（横縞グラデーション）
