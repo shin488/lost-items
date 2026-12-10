@@ -337,6 +337,34 @@ class MemberTabTest(unittest.TestCase):
         self.assertEqual(len(bar.tabs), 7)
 
 
+class NotebookStyleTest(unittest.TestCase):
+    """手書きノート風パーツ（和紙テープ・見出しフォント・付箋の傾き）の確認。"""
+
+    def test_make_card_has_washi_tape(self):
+        from ui_components import make_card
+
+        card = make_card(ft.Text("中身"))
+        # Stack[カード本体, テープ]
+        self.assertEqual(len(card.controls), 2)
+        tape = card.controls[1]
+        self.assertEqual(tape.width, 88)
+        self.assertIsNotNone(tape.rotate)
+
+    def test_memo_header_uses_hand_font(self):
+        from ui_components import make_memo_header, HAND_FONT
+
+        header = make_memo_header("サブ", "タイトル")
+        title = header.controls[1]
+        self.assertEqual(title.font_family, HAND_FONT)
+
+    def test_sticky_note_is_slightly_rotated(self):
+        from ui_components import make_sticky_note
+
+        note = make_sticky_note("財布", lambda e: None, index=1)
+        self.assertIsNotNone(note.rotate)
+        self.assertIsNotNone(note.shadow)
+
+
 
 if __name__ == "__main__":
     unittest.main()

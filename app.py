@@ -19,6 +19,12 @@ from ui_components import (
     INK_TEAL,
     INK_MUTED,
     ACCENT_CORAL,
+    ACCENT_MUSTARD,
+    ACCENT_SKY,
+    ACCENT_SAGE,
+    ACCENT_LILAC,
+    ACCENT_ROSE,
+    HAND_FONT,
 )
 
 
@@ -45,12 +51,13 @@ class LostItemsApp(
                 on_surface=INK_DARK,
                 surface_container=PAPER_BG,
             ),
-            font_family="M PLUS Rounded 1c",
+            font_family="Klee One",
             use_material3=True,
         )
 
         self.page.fonts = {
-            "M PLUS Rounded 1c": "https://fonts.gstatic.com/s/mplusrounded1c/v22/VdGBAYIAV6gnpUpoWwNkYvrugw9RuM1y55sK.ttf",
+            "Klee One": "https://fonts.gstatic.com/s/kleeone/v14/LDIxapCLNRc6A8oT4q4A.ttf",
+            "Yomogi": "https://fonts.gstatic.com/s/yomogi/v27/VuJwdNrS2ZL7rpoPWA.ttf",
         }
 
         self.records = storage.load_records(page)
@@ -338,12 +345,13 @@ class LostItemsApp(
                     self.undo_button,
                 ], spacing=4, wrap=True),
             ], spacing=10, tight=True),
-            accent_color=INK_TEAL,
+            accent_color=ACCENT_MUSTARD,
         )
 
         floorplan_grid_card = make_card(
             ft.Row([self.floorplan_grid_container], scroll=ft.ScrollMode.AUTO, alignment=ft.MainAxisAlignment.CENTER),
             padding=12,
+            accent_color=ACCENT_LILAC,
         )
 
         floorplan_palette_card = make_card(
@@ -362,7 +370,7 @@ class LostItemsApp(
                     ),
                     style=ft.ButtonStyle(color=ft.Colors.RED_400)),
             ], spacing=8, tight=True),
-            accent_color="#d99b26",
+            accent_color=ACCENT_SAGE,
         )
 
         floorplan_view = self._wrap_tab_view([
@@ -385,7 +393,7 @@ class LostItemsApp(
                         size=11, color=INK_MUTED, italic=True),
                 self.member_list_container,
             ], spacing=10, tight=True),
-            accent_color=INK_TEAL,
+            accent_color=ACCENT_SKY,
         )
 
         member_assign_card = make_card(
@@ -395,7 +403,7 @@ class LostItemsApp(
                         size=11, color=INK_MUTED, italic=True),
                 self.member_records_container,
             ], spacing=10, tight=True),
-            accent_color=ACCENT_CORAL,
+            accent_color=ACCENT_ROSE,
         )
 
         member_view = self._wrap_tab_view([
@@ -442,7 +450,7 @@ class LostItemsApp(
         )
 
         page.appbar = ft.AppBar(
-            title=ft.Row([ft.Text("なくしもの探知機", weight=ft.FontWeight.BOLD)], tight=True),
+            title=ft.Row([ft.Text("なくしもの探知機", font_family=HAND_FONT, size=19)], tight=True),
             bgcolor=INK_TEAL,
             color="#fdfaf3",
             center_title=True,
@@ -454,15 +462,27 @@ class LostItemsApp(
             ],
         )
 
+        # ノートの罫線風背景（横縞グラデーション）
+        _rule_colors = []
+        _rule_stops = []
+        for _i in range(28):
+            _f = _i / 28
+            _w = 1 / 28
+            _rule_colors += ["#fdf8ec", "#fdf8ec", "#f0e5cd", "#f0e5cd"]
+            _rule_stops += [_f, _f + _w * 0.92, _f + _w * 0.92, _f + _w]
+        _rule_colors[-1] = "#fdf8ec"
+        paper_gradient = ft.LinearGradient(
+            begin=ft.Alignment.TOP_CENTER,
+            end=ft.Alignment.BOTTOM_CENTER,
+            colors=_rule_colors,
+            stops=_rule_stops,
+        )
+
         page.overlay.append(self.date_picker)
         page.add(
             ft.Container(
                 expand=True,
-                gradient=ft.LinearGradient(
-                    begin=ft.Alignment.TOP_LEFT,
-                    end=ft.Alignment.BOTTOM_RIGHT,
-                    colors=["#fcf8ef", "#f4ebd7"],
-                ),
+                gradient=paper_gradient,
                 content=ft.SafeArea(expand=True, content=tabs),
             )
         )

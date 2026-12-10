@@ -1,3 +1,4 @@
+from itertools import count
 from pathlib import Path
 import flet as ft
 
@@ -11,6 +12,23 @@ INK_DARK = "#232931"
 INK_TEAL = "#1f5f6b"
 INK_MUTED = "#687078"
 ACCENT_CORAL = "#d96b43"
+
+# 手書きノート風の追加パレット（いずれも紙・インクに馴染む muted な色）
+ACCENT_MUSTARD = "#d9a441"
+ACCENT_SKY = "#5b8db8"
+ACCENT_SAGE = "#7aa874"
+ACCENT_LILAC = "#9a86c8"
+ACCENT_ROSE = "#d97f9e"
+
+HAND_FONT = "Yomogi"        # 見出し用 手書きフォント
+HAND_BODY_FONT = "Klee One"  # 本文用 手書きフォント
+
+TAPE_COLORS = ["#f2d492", "#a8d5ba", "#f4b8c1", "#a9cce3", "#d5c6e8"]
+_tape_cycle = count()
+
+CARD_SHADOW = ft.BoxShadow(
+    spread_radius=0, blur_radius=8, color="#14000000", offset=ft.Offset(0, 2)
+)
 
 STICKY_THEMES = [
     ("#d99b26", "#fef9e7"),
@@ -26,8 +44,8 @@ def make_bar(pct, color):
         value=ratio,
         color=color,
         bgcolor="#efe7d6",
-        bar_height=8,
-        border_radius=4,
+        bar_height=10,
+        border_radius=5,
     )
 
 
@@ -54,14 +72,30 @@ def make_card(
     else:
         border = ft.Border.all(1, line)
         radius = border_radius
-    return ft.Container(
+    card = ft.Container(
         content=content,
         padding=padding,
         bgcolor=bgcolor or PAPER_BG,
         border=border,
         border_radius=radius,
         margin=margin,
+        shadow=CARD_SHADOW,
     )
+    # ノートを留める和紙テープ（色はカードごとに順番に変わる）
+    tape_color = TAPE_COLORS[next(_tape_cycle) % len(TAPE_COLORS)]
+    tape = ft.Container(
+        width=88,
+        height=20,
+        left=18,
+        top=-8,
+        bgcolor=ft.Colors.with_opacity(0.65, tape_color),
+        border_radius=2,
+        rotate=ft.Rotate(angle=-0.035),
+    )
+    return ft.Stack([card, tape], clip_behavior=ft.ClipBehavior.NONE)
+
+
+STICKY_ROTATIONS = [-0.02, 0.015, -0.01, 0.025]
 
 
 def make_sticky_note(label, on_click, index=0, accent_color=None, bg_color=None, size=12):
@@ -69,7 +103,7 @@ def make_sticky_note(label, on_click, index=0, accent_color=None, bg_color=None,
     accent = accent_color or default_accent
     bg = bg_color or default_bg
     return ft.Container(
-        content=ft.Text(label, size=size, color=INK_DARK, weight=ft.FontWeight.W_500),
+        content=ft.Text(label, size=size + 1, color=INK_DARK, font_family=HAND_BODY_FONT),
         padding=ft.Padding.symmetric(horizontal=10, vertical=6),
         bgcolor=bg,
         border=ft.Border.only(
@@ -79,22 +113,32 @@ def make_sticky_note(label, on_click, index=0, accent_color=None, bg_color=None,
             bottom=ft.BorderSide(1, RULE_COLOR),
         ),
         border_radius=ft.BorderRadius.only(top_left=2, bottom_left=2, top_right=6, bottom_right=6),
+        shadow=CARD_SHADOW,
+        rotate=ft.Rotate(angle=STICKY_ROTATIONS[index % len(STICKY_ROTATIONS)]),
         on_click=on_click,
         ink=True,
     )
 
 
 def make_memo_header(subtitle, title):
+    # 手書き風ダッシュ下線（コーラルとマスタードの交互）
+    dashes = [
+        ft.Container(
+            width=11, height=4, border_radius=2,
+            bgcolor=ACCENT_CORAL if i % 3 else ACCENT_MUSTARD,
+        )
+        for i in range(7)
+    ]
     return ft.Column(
         [
-            ft.Text(subtitle, size=12, color=INK_MUTED, italic=True),
-            ft.Text(title, size=25, weight=ft.FontWeight.BOLD, color=INK_TEAL),
+            ft.Row([
+                ft.Text("✎", size=13, color=ACCENT_CORAL, font_family=HAND_BODY_FONT),
+                ft.Text(subtitle, size=13, color=INK_MUTED, italic=True, font_family=HAND_BODY_FONT),
+            ], spacing=4),
+            ft.Text(title, size=29, color=INK_TEAL, font_family=HAND_FONT),
             ft.Row(
-                [
-                    ft.Container(width=44, height=3, bgcolor=ACCENT_CORAL, border_radius=2),
-                    ft.Container(height=1, bgcolor=RULE_COLOR, expand=True),
-                ],
-                spacing=0,
+                dashes + [ft.Container(height=1, bgcolor=RULE_COLOR, expand=True)],
+                spacing=3,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
         ],
@@ -122,8 +166,8 @@ def make_empty_state(title, subtitle):
             )
         )
     controls.extend([
-        ft.Text(title, size=15, weight=ft.FontWeight.W_600, color=INK_TEAL, text_align=ft.TextAlign.CENTER),
-        ft.Text(subtitle, size=12, color=INK_MUTED, italic=True, text_align=ft.TextAlign.CENTER),
+        ft.Text(title, size=19, color=INK_TEAL, font_family=HAND_FONT, text_align=ft.TextAlign.CENTER),
+        ft.Text(subtitle, size=13, color=INK_MUTED, italic=True, font_family=HAND_BODY_FONT, text_align=ft.TextAlign.CENTER),
     ])
     return make_card(
         ft.Container(
@@ -138,7 +182,7 @@ def make_empty_state(title, subtitle):
 
 def make_tappable_btn(label, on_click, color=None):
     return ft.Container(
-        content=ft.Text(label, size=13, color=color or INK_TEAL, weight=ft.FontWeight.W_500),
+        content=ft.Text(label, size=14, color=color or INK_TEAL, font_family=HAND_BODY_FONT),
         padding=ft.Padding.only(left=8, right=8, top=8, bottom=8),
         border_radius=6,
         ink=True,
