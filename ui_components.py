@@ -10,7 +10,7 @@ def make_bar(pct, color):
 def make_tappable_btn(label, on_click, color=None):
     return ft.Container(
         content=ft.Text(label, size=13, color=color or ft.Colors.TEAL_700, weight=ft.FontWeight.W_500),
-        padding=ft.padding.only(left=8, right=8, top=8, bottom=8),
+        padding=ft.Padding.only(left=8, right=8, top=8, bottom=8),
         border_radius=6,
         ink=True,
         on_click=on_click,

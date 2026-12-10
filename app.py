@@ -90,8 +90,13 @@ class LostItemsApp(
         self.floorplan_grid_container = ft.Column(spacing=2, horizontal_alignment=ft.CrossAxisAlignment.CENTER)
         self.furniture_palette = ft.Row(spacing=6, wrap=True, run_spacing=6, alignment=ft.MainAxisAlignment.START)
         self.furniture_chips = {}
+        self.furniture_palette_names = storage.load_furniture_palette()
         self.furn_placing = None
         self._cell_tap_guard_ts = 0.0
+        self._floorplan_history = []
+        self.undo_button = ft.TextButton(
+            "元に戻す", on_click=self.undo_floorplan, disabled=True,
+        )
 
         self.date_picker = ft.DatePicker(
             on_change=self.on_date_selected,
@@ -107,7 +112,7 @@ class LostItemsApp(
             value=str(self.floorplan.get("cols", 3)), label="列", width=70,
             keyboard_type=ft.KeyboardType.NUMBER, text_align=ft.TextAlign.CENTER,
         )
-        cell_size_options = [ft.dropdown.Option(str(s)) for s in (60, 80, 100, 120, 140)]
+        cell_size_options = [ft.dropdown.Option(str(s)) for s in (60, 70, 80, 100, 120, 140)]
         self.cell_size_input = ft.Dropdown(
             label="セルサイズ",
             value=str(self.floorplan.get("cell_size", 80)),
@@ -239,22 +244,24 @@ class LostItemsApp(
                 ft.FilledButton("更新", on_click=self.on_resize_click),
             ], spacing=6),
             ft.Text("グリッドサイズ: 最大 30×30", size=11, color=ft.Colors.GREY_500),
+            ft.Row([
+                ft.TextButton("テンプレートから作成", on_click=self.open_template_selector),
+                self.undo_button,
+            ], spacing=4),
             ft.Divider(height=8),
             self.floorplan_grid_container,
             ft.Divider(height=8),
-            ft.Text("家具を並べる", size=14, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#0d5563"),
+            ft.Row([
+                ft.Text("家具を並べる", size=14, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#0d5563", expand=True),
+                ft.TextButton("✎ パレット編集", on_click=self.open_palette_editor),
+            ]),
             ft.Text("家具を選んでから部屋（セル）をタップして配置", size=11, color=ft.Colors.GREY_600, italic=True),
             self.furniture_palette,
             ft.Divider(height=8),
             ft.TextButton("すべてリセット",
                 on_click=lambda e: (
                     self.resize_floorplan(3, 3, 80),
-                    setattr(self.rows_input, 'value', '3'),
-                    self.rows_input.update(),
-                    setattr(self.cols_input, 'value', '3'),
-                    self.cols_input.update(),
-                    setattr(self.cell_size_input, 'value', '80'),
-                    self.cell_size_input.update(),
+                    self.sync_floorplan_inputs(),
                 ),
                 style=ft.ButtonStyle(color=ft.Colors.RED_400)),
         ], scroll=ft.ScrollMode.AUTO, spacing=12)

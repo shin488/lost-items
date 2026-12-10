@@ -4,6 +4,8 @@ from constants import (
     STORAGE_KEY,
     CATEGORIES_KEY,
     FLOORPLAN_KEY,
+    FURNITURE_PALETTE_KEY,
+    FLOORPLAN_FURNITURE_PALETTE,
     DEFAULT_CATEGORIES,
 )
 
@@ -63,6 +65,23 @@ def load_floorplan():
 
 def save_floorplan(fp):
     _ls_set(FLOORPLAN_KEY, json.dumps(fp, ensure_ascii=False))
+
+
+def load_furniture_palette():
+    raw = _ls_get(FURNITURE_PALETTE_KEY)
+    if raw:
+        try:
+            names = json.loads(raw)
+            if (isinstance(names, list) and names
+                    and all(isinstance(n, str) and n.strip() for n in names)):
+                return [n.strip() for n in names]
+        except Exception:
+            pass
+    return FLOORPLAN_FURNITURE_PALETTE[:]
+
+
+def save_furniture_palette(names):
+    _ls_set(FURNITURE_PALETTE_KEY, json.dumps(names, ensure_ascii=False))
 
 
 def migrate_floorplan_cells(cells):

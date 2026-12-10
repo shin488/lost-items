@@ -1,9 +1,114 @@
 STORAGE_KEY = "lost_items_v4"
 CATEGORIES_KEY = "lost_items_categories_v1"
 FLOORPLAN_KEY = "lost_items_floorplan_v1"
+FURNITURE_PALETTE_KEY = "lost_items_furniture_palette_v1"
 MAX_GRID = 30
 DEFAULT_CATEGORIES = ["財布", "鍵", "スマホ", "イヤホン", "傘", "本", "文房具", "衣類", "カバン", "その他"]
 FLOORPLAN_FURNITURE_PALETTE = ["ソファ", "テーブル", "デスク", "本棚", "ベッド", "椅子", "テレビ", "ラグ", "クローゼット", "収納", "机", "コンロ", "冷蔵庫", "流し場"]
+ROOM_NAME_PRESETS = [
+    "リビング", "キッチン", "寝室", "子ども部屋", "書斎",
+    "玄関", "廊下", "浴室", "洗面所", "トイレ",
+    "押入れ", "クローゼット", "ベランダ", "庭", "その他",
+]
+
+FLOORPLAN_TEMPLATES = {
+    "ワンルーム": {
+        "rows": 4, "cols": 4, "cell_size": 80,
+        "cells": [
+            {"r": 0, "c": 0, "room": "キッチン", "furniture": [
+                {"name": "コンロ", "spots": []},
+                {"name": "冷蔵庫", "spots": []},
+                {"name": "流し場", "spots": []},
+            ]},
+            {"r": 0, "c": 2, "room": "リビング", "furniture": [
+                {"name": "ソファ", "spots": []},
+                {"name": "テレビ", "spots": []},
+                {"name": "テーブル", "spots": []},
+            ]},
+            {"r": 2, "c": 0, "room": "寝室", "furniture": [
+                {"name": "ベッド", "spots": []},
+                {"name": "クローゼット", "spots": []},
+            ]},
+            {"r": 3, "c": 2, "room": "浴室", "furniture": []},
+            {"r": 3, "c": 3, "room": "トイレ", "furniture": []},
+        ],
+    },
+    "1LDK": {
+        "rows": 5, "cols": 5, "cell_size": 70,
+        "cells": [
+            {"r": 0, "c": 0, "room": "玄関", "furniture": []},
+            {"r": 0, "c": 2, "room": "キッチン", "furniture": [
+                {"name": "コンロ", "spots": []},
+                {"name": "冷蔵庫", "spots": []},
+                {"name": "流し場", "spots": []},
+            ]},
+            {"r": 1, "c": 3, "room": "リビング", "furniture": [
+                {"name": "ソファ", "spots": []},
+                {"name": "テーブル", "spots": []},
+                {"name": "テレビ", "spots": []},
+            ]},
+            {"r": 3, "c": 0, "room": "寝室", "furniture": [
+                {"name": "ベッド", "spots": []},
+                {"name": "クローゼット", "spots": []},
+            ]},
+            {"r": 4, "c": 3, "room": "浴室", "furniture": []},
+            {"r": 4, "c": 4, "room": "トイレ", "furniture": []},
+        ],
+    },
+    "2LDK": {
+        "rows": 6, "cols": 6, "cell_size": 60,
+        "cells": [
+            {"r": 0, "c": 0, "room": "玄関", "furniture": []},
+            {"r": 0, "c": 2, "room": "キッチン", "furniture": [
+                {"name": "コンロ", "spots": []},
+                {"name": "冷蔵庫", "spots": []},
+                {"name": "流し場", "spots": []},
+            ]},
+            {"r": 1, "c": 3, "room": "リビング", "furniture": [
+                {"name": "ソファ", "spots": []},
+                {"name": "テーブル", "spots": []},
+                {"name": "テレビ", "spots": []},
+            ]},
+            {"r": 3, "c": 0, "room": "寝室", "furniture": [
+                {"name": "ベッド", "spots": []},
+                {"name": "クローゼット", "spots": []},
+            ]},
+            {"r": 5, "c": 0, "room": "子ども部屋", "furniture": [
+                {"name": "ベッド", "spots": []},
+                {"name": "デスク", "spots": []},
+                {"name": "本棚", "spots": []},
+            ]},
+            {"r": 5, "c": 3, "room": "浴室", "furniture": []},
+            {"r": 5, "c": 5, "room": "トイレ", "furniture": []},
+        ],
+    },
+    "実家": {
+        "rows": 6, "cols": 6, "cell_size": 60,
+        "cells": [
+            {"r": 0, "c": 0, "room": "玄関", "furniture": []},
+            {"r": 0, "c": 3, "room": "リビング", "furniture": [
+                {"name": "ソファ", "spots": []},
+                {"name": "テーブル", "spots": []},
+                {"name": "テレビ", "spots": []},
+            ]},
+            {"r": 1, "c": 0, "room": "キッチン", "furniture": [
+                {"name": "コンロ", "spots": []},
+                {"name": "冷蔵庫", "spots": []},
+                {"name": "流し場", "spots": []},
+            ]},
+            {"r": 3, "c": 0, "room": "寝室", "furniture": [
+                {"name": "ベッド", "spots": []},
+                {"name": "クローゼット", "spots": []},
+            ]},
+            {"r": 3, "c": 3, "room": "子ども部屋", "furniture": [
+                {"name": "ベッド", "spots": []},
+                {"name": "本棚", "spots": []},
+            ]},
+            {"r": 5, "c": 3, "room": "浴室", "furniture": []},
+            {"r": 5, "c": 5, "room": "トイレ", "furniture": []},
+        ],
+    },
+}
 WEEKDAYS_JP = ["月曜", "火曜", "水曜", "木曜", "金曜", "土曜", "日曜"]
 
 DEFAULT_TENDENCIES = {

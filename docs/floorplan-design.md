@@ -3,6 +3,9 @@
 対象: なくしもの探知機 / 間取りタブ
 方針: **ユーザーが使いやすい範囲の柔軟性**。Flet 0.85.2 / Pyodide（Web）の制約に沿い、ドラッグ＆ドロップは使わず**タップ方式**を貫く。
 
+> **実装状況**: Phase 1（部屋名候補・家具の個別削除・パレット編集・テンプレート・Undo）は実装済み。
+> テスト: `test_floorplan.py`（空セル整理 / Undo / テンプレート / パレット）。
+
 ---
 
 ## 1. 現状のデータモデル
@@ -61,12 +64,12 @@ ROOM_NAME_PRESETS = [
 
 **UI（セル編集ダイアログ）**
 
-- 現在の `ft.TextField(label="部屋名")` を **`ft.Dropdown(editable=True, enable_filter=True, options=...)`** に置き換える。
-  - 候補: `ROOM_NAME_PRESETS` ＋ **既存セルの `room` の値（重複除去）** を結合。
-  - `editable=True` で自由入力も可能（プリセットにない部屋名もOK）。
+- 現在の `ft.TextField(label="部屋名")` は維持し、その下に **候補チップ**（`ft.Row(wrap=True)`）を表示する。
+  - 候補: `ROOM_NAME_PRESETS` ＋ **既存セルの `room` の値（重複除去、最大24件）**。
+  - チップをタップすると TextField にその部屋名が入る。自由入力も可能。
 - 入力値の保存は従来どおり `save_cell`。
 
-**補足**: `ft.AutoComplete` も利用可能だが、まずは実績のある `Dropdown(editable=True)` を採用。挙動に問題があれば `AutoComplete` へ差し替え。
+**補足**: 設計当初は `ft.Dropdown(editable=True)` を想定したが、Flet Web（Pyodide）での入力値同期を確実にするため、実績のある **TextField＋候補チップ**方式を採用する。
 
 **受け入れ基準**
 - 候補から選ぶと部屋名が入る。

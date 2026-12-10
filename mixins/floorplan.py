@@ -1,11 +1,27 @@
+import copy
+import json
 import time
 
 import flet as ft
 import storage
-from constants import MAX_GRID, FLOORPLAN_FURNITURE_PALETTE
+from constants import (
+    MAX_GRID,
+    FLOORPLAN_FURNITURE_PALETTE,
+    FLOORPLAN_TEMPLATES,
+    ROOM_NAME_PRESETS,
+)
 
 
 class FloorplanMixin:
+    @staticmethod
+    def _safe_update(control):
+        """ダイアログ表示前など、まだページに未接続のコントロールは update しない。"""
+        try:
+            if getattr(control, "page", None):
+                control.update()
+        except Exception:
+            pass
+
     def build_floorplan_grid(self):
         rows = self.floorplan["rows"]
         cols = self.floorplan["cols"]
@@ -37,7 +53,7 @@ class FloorplanMixin:
                             bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.RED_50),
                             border=ft.Border.all(1, ft.Colors.RED_200),
                             border_radius=10,
-                            on_click=lambda e, rr=r, cc=c, fn=furn_names[0]: self.delete_cell_furniture(rr, cc, fn),
+                            on_click=lambda e, rr=r, cc=c: self.prompt_delete_cell_furniture(rr, cc),
                             ink=True,
                         )
                     )
@@ -62,8 +78,10 @@ class FloorplanMixin:
         self.floorplan_grid_container.update()
 
     def build_furniture_palette(self):
+        names = getattr(self, "furniture_palette_names", None) or FLOORPLAN_FURNITURE_PALETTE
+        self.furniture_chips = {}
         chips = []
-        for name in FLOORPLAN_FURNITURE_PALETTE:
+        for name in names:
             chip = ft.Container(
                 content=ft.Text(name, size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800, text_align=ft.TextAlign.CENTER),
                 width=88, height=40,
@@ -103,30 +121,65 @@ class FloorplanMixin:
             return
         self.edit_cell_dialog(r, c)
 
-    def delete_cell_furniture(self, r, c):
-        cell = next(
-            (x for x in self.floorplan.get("cells", []) if x.get("r") == r and x.get("c") == c),
-            None,
-        )
-        if not cell or not cell.get("furniture"):
+    # ---- Undo ----
+    def _snapshot_floorplan(self):
+        history = getattr(self, "_floorplan_history", None)
+        if history is None:
+            history = self._floorplan_history = []
+        history.append(json.dumps(self.floorplan, ensure_ascii=False))
+        if len(history) > 10:
+            history.pop(0)
+        self._update_undo_button()
+
+    def _update_undo_button(self):
+        btn = getattr(self, "undo_button", None)
+        if btn is None:
             return
-        count = len(cell["furniture"])
-        cell["furniture"] = []
-        self._drop_cell_if_empty(cell)
+        btn.disabled = not getattr(self, "_floorplan_history", [])
+        try:
+            btn.update()
+        except Exception:
+            pass
+
+    def undo_floorplan(self, e=None):
+        history = getattr(self, "_floorplan_history", None) or []
+        if not history:
+            return
+        self.floorplan = json.loads(history.pop())
         storage.save_floorplan(self.floorplan)
-        self._cell_tap_guard_ts = time.time()
+        self.sync_floorplan_inputs()
         self.build_floorplan_grid()
-        self.page.show_snack_bar(ft.SnackBar(content=ft.Text(f"セル({r+1},{c+1}) の家具を削除しました（{count}件）")))
+        self._update_undo_button()
+        if self.page:
+            self.page.show_snack_bar(ft.SnackBar(content=ft.Text("間取りを元に戻しました")))
+
+    def sync_floorplan_inputs(self):
+        """undo・テンプレート適用後に画面上の入力欄を現在の間取りに合わせる。"""
+        pairs = [
+            (getattr(self, "rows_input", None), str(self.floorplan.get("rows", 3))),
+            (getattr(self, "cols_input", None), str(self.floorplan.get("cols", 3))),
+            (getattr(self, "cell_size_input", None), str(self.floorplan.get("cell_size", 80))),
+            (getattr(self, "floorplan_name_input", None), self.floorplan.get("name", "")),
+        ]
+        for control, value in pairs:
+            if control is None:
+                continue
+            control.value = value
+            try:
+                control.update()
+            except Exception:
+                pass
 
     def _place_furniture(self, r, c, name):
         cells = self.floorplan.setdefault("cells", [])
         cell = next((x for x in cells if x.get("r") == r and x.get("c") == c), None)
+        if cell is not None and any(f.get("name") == name for f in cell.get("furniture", [])):
+            return
+        self._snapshot_floorplan()
         if cell is None:
             cell = {"r": r, "c": c, "room": "", "furniture": []}
             cells.append(cell)
         furniture = cell.setdefault("furniture", [])
-        if any(f.get("name") == name for f in furniture):
-            return
         furniture.append({"name": name, "spots": []})
         storage.save_floorplan(self.floorplan)
         self.build_floorplan_grid()
@@ -159,10 +212,53 @@ class FloorplanMixin:
         furniture = cell.setdefault("furniture", [])
         kept = [f for f in furniture if f.get("name") != name]
         if len(kept) != len(furniture):
+            self._snapshot_floorplan()
             cell["furniture"] = kept
             self._drop_cell_if_empty(cell)
             storage.save_floorplan(self.floorplan)
+            self._cell_tap_guard_ts = time.time()
             self.build_floorplan_grid()
+            self.page.show_snack_bar(ft.SnackBar(content=ft.Text(f"「{name}」を削除しました")))
+
+    def prompt_delete_cell_furniture(self, r, c):
+        """セル内の家具を選んで削除する。1件だけなら即削除。"""
+        cell = next((x for x in self.floorplan.get("cells", []) if x.get("r") == r and x.get("c") == c), None)
+        if not cell or not cell.get("furniture"):
+            return
+        furniture = cell.get("furniture", [])
+        if len(furniture) == 1:
+            self.delete_cell_furniture(r, c, furniture[0].get("name", ""))
+            return
+
+        def remove(name):
+            dlg.open = False
+            dlg.update()
+            self.delete_cell_furniture(r, c, name)
+
+        items = [
+            ft.Container(
+                content=ft.Row([
+                    ft.Text(f.get("name", ""), size=14, expand=True),
+                    ft.Text("✕", size=13, color=ft.Colors.RED_400),
+                ]),
+                padding=10,
+                bgcolor=ft.Colors.AMBER_50,
+                border=ft.Border.all(1, ft.Colors.AMBER_200),
+                border_radius=6,
+                ink=True,
+                on_click=lambda e, n=f.get("name", ""): remove(n),
+            )
+            for f in furniture
+        ]
+        dlg = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("削除する家具を選択"),
+            content=ft.Column(items, tight=True, spacing=4, width=280,
+                              scroll=ft.ScrollMode.AUTO),
+            actions=[ft.TextButton("キャンセル",
+                                   on_click=lambda e: (setattr(dlg, "open", False), dlg.update()))],
+        )
+        self.page.show_dialog(dlg)
 
     def edit_cell_dialog(self, r, c):
         def find_cell():
@@ -171,9 +267,35 @@ class FloorplanMixin:
                 None,
             )
         existing = find_cell()
+        known_rooms = [
+            x.get("room", "").strip()
+            for x in self.floorplan.get("cells", [])
+            if x.get("room", "").strip()
+        ]
+        room_options = list(dict.fromkeys(ROOM_NAME_PRESETS + known_rooms))[:24]
         room_input = ft.TextField(
             label="部屋名", hint_text="例: リビング",
             value=existing.get("room", "") if existing else "", width=250,
+        )
+
+        def pick_room(name):
+            room_input.value = name
+            self._safe_update(room_input)
+
+        room_chips = ft.Row(
+            [
+                ft.Container(
+                    content=ft.Text(r, size=11),
+                    padding=ft.Padding.only(left=8, right=8, top=4, bottom=4),
+                    bgcolor=ft.Colors.AMBER_100,
+                    border=ft.Border.all(1, ft.Colors.AMBER_200),
+                    border_radius=8,
+                    ink=True,
+                    on_click=lambda e, n=r: pick_room(n),
+                )
+                for r in room_options
+            ],
+            wrap=True, spacing=4, run_spacing=4,
         )
         furniture_list = ft.Column(spacing=4)
 
@@ -193,7 +315,7 @@ class FloorplanMixin:
                                 ft.Text(spot, size=11),
                                 ft.Text("✕", size=10, color=ft.Colors.RED_400),
                             ], spacing=2),
-                            padding=ft.padding.only(left=8, right=6, top=4, bottom=4),
+                            padding=ft.Padding.only(left=8, right=6, top=4, bottom=4),
                             bgcolor=ft.Colors.AMBER_100,
                             border_radius=8,
                             on_click=lambda e, f=fi, s=si: delete_spot(f, s),
@@ -224,11 +346,12 @@ class FloorplanMixin:
                                 size=12, color=ft.Colors.GREY_500, italic=True)
                     )
                 furniture_list.controls = items
-            furniture_list.update()
+            self._safe_update(furniture_list)
 
         def delete_furniture(fi):
             cell = find_cell()
             if cell and fi < len(cell.get("furniture", [])):
+                self._snapshot_floorplan()
                 cell["furniture"].pop(fi)
                 self._drop_cell_if_empty(cell)
                 storage.save_floorplan(self.floorplan)
@@ -239,6 +362,7 @@ class FloorplanMixin:
             if cell and fi < len(cell.get("furniture", [])):
                 spots = cell["furniture"][fi].get("spots", [])
                 if si < len(spots):
+                    self._snapshot_floorplan()
                     spots.pop(si)
                     storage.save_floorplan(self.floorplan)
                     rebuild_furniture_ui()
@@ -251,10 +375,13 @@ class FloorplanMixin:
                 if not name:
                     ev2.page.show_snack_bar(ft.SnackBar(content=ft.Text("家具名を入力してください")))
                     return
+                self._snapshot_floorplan()
                 cell = find_cell()
                 if not cell:
                     self.floorplan["cells"].append({
-                        "r": r, "c": c, "room": room_input.value.strip() or "", "furniture": []
+                        "r": r, "c": c,
+                        "room": (room_input.value or "").strip(),
+                        "furniture": [],
                     })
                     cell = self.floorplan["cells"][-1]
                 cell.setdefault("furniture", []).append({"name": name, "spots": []})
@@ -284,6 +411,7 @@ class FloorplanMixin:
                 if cell:
                     for f in cell.setdefault("furniture", []):
                         if f.get("name") == furn_name:
+                            self._snapshot_floorplan()
                             f.setdefault("spots", []).append(name)
                             break
                     storage.save_floorplan(self.floorplan)
@@ -301,10 +429,11 @@ class FloorplanMixin:
             self.page.show_dialog(sub_dlg)
 
         def save_cell(ev):
-            room = room_input.value.strip()
+            room = (room_input.value or "").strip()
             if not room:
                 ev.page.show_snack_bar(ft.SnackBar(content=ft.Text("部屋名を入力してください")))
                 return
+            self._snapshot_floorplan()
             cell = find_cell()
             if cell:
                 cell["room"] = room
@@ -316,6 +445,7 @@ class FloorplanMixin:
             self.build_floorplan_grid()
 
         def delete_cell(ev):
+            self._snapshot_floorplan()
             self.floorplan["cells"] = [
                 x for x in self.floorplan.get("cells", [])
                 if not (x.get("r") == r and x.get("c") == c)
@@ -333,6 +463,8 @@ class FloorplanMixin:
             ),
             content=ft.Column([
                 room_input,
+                ft.Text("候補から選ぶ", size=11, color=ft.Colors.GREY_600),
+                room_chips,
                 ft.Divider(height=4),
                 ft.Row([
                     ft.Text("家具・スポット", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800, expand=True),
@@ -354,6 +486,7 @@ class FloorplanMixin:
     def resize_floorplan(self, rows, cols, cell_size=None):
         old_cells = self.floorplan.get("cells", [])
         new_cells = [c for c in old_cells if c.get("r", 0) < rows and c.get("c", 0) < cols]
+        self._snapshot_floorplan()
         self.floorplan["rows"] = rows
         self.floorplan["cols"] = cols
         self.floorplan["cells"] = new_cells
@@ -361,6 +494,194 @@ class FloorplanMixin:
             self.floorplan["cell_size"] = cell_size
         storage.save_floorplan(self.floorplan)
         self.build_floorplan_grid()
+
+    # ---- テンプレート ----
+    def apply_floorplan_template(self, name):
+        tpl = FLOORPLAN_TEMPLATES.get(name)
+        if not tpl:
+            return
+        self._snapshot_floorplan()
+        self.floorplan = {
+            "name": name,
+            "rows": tpl.get("rows", 3),
+            "cols": tpl.get("cols", 3),
+            "cell_size": tpl.get("cell_size", 80),
+            "cells": copy.deepcopy(tpl.get("cells", [])),
+        }
+        storage.save_floorplan(self.floorplan)
+        self.sync_floorplan_inputs()
+        self.build_floorplan_grid()
+        self.page.show_snack_bar(
+            ft.SnackBar(content=ft.Text(f"テンプレート「{name}」を適用しました"))
+        )
+
+    def open_template_selector(self, e=None):
+        def confirm(name):
+            dlg.open = False
+            dlg.update()
+
+            def apply(ev):
+                confirm_dlg.open = False
+                confirm_dlg.update()
+                self.apply_floorplan_template(name)
+
+            confirm_dlg = ft.AlertDialog(
+                modal=True,
+                title=ft.Text(f"「{name}」を適用"),
+                content=ft.Text("現在の間取りは上書きされます。よろしいですか？"),
+                actions=[
+                    ft.TextButton(
+                        "キャンセル",
+                        on_click=lambda ev: (setattr(confirm_dlg, "open", False), confirm_dlg.update()),
+                    ),
+                    ft.FilledButton("適用", on_click=apply),
+                ],
+            )
+            self.page.show_dialog(confirm_dlg)
+
+        items = []
+        for tpl_name, tpl in FLOORPLAN_TEMPLATES.items():
+            items.append(ft.Container(
+                content=ft.Row([
+                    ft.Text(tpl_name, size=14, weight=ft.FontWeight.BOLD, expand=True),
+                    ft.Text(f"{tpl.get('rows', 3)}×{tpl.get('cols', 3)}",
+                            size=11, color=ft.Colors.GREY_600),
+                ]),
+                padding=12,
+                bgcolor=ft.Colors.AMBER_50,
+                border=ft.Border.all(1, ft.Colors.AMBER_200),
+                border_radius=6,
+                ink=True,
+                on_click=lambda ev, n=tpl_name: confirm(n),
+            ))
+        dlg = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("テンプレートから作成"),
+            content=ft.Column(items, tight=True, spacing=4, width=280),
+            actions=[
+                ft.TextButton(
+                    "キャンセル",
+                    on_click=lambda ev: (setattr(dlg, "open", False), dlg.update()),
+                )
+            ],
+        )
+        self.page.show_dialog(dlg)
+
+    # ---- 家具パレット編集 ----
+    def _set_palette(self, names):
+        cleaned = []
+        for n in names:
+            s = (n or "").strip()
+            if s and s not in cleaned:
+                cleaned.append(s)
+        if not cleaned:
+            cleaned = FLOORPLAN_FURNITURE_PALETTE[:]
+        self.furniture_palette_names = cleaned
+        if getattr(self, "furn_placing", None) not in cleaned:
+            self.furn_placing = None
+        storage.save_furniture_palette(cleaned)
+        self.build_furniture_palette()
+        try:
+            self.furniture_palette.update()
+        except Exception:
+            pass
+        self.update_furniture_palette()
+
+    def open_palette_editor(self, e=None):
+        list_col = ft.Column(spacing=4)
+        name_input = ft.TextField(label="家具名", hint_text="例: 加湿器", width=200)
+
+        def snack(msg, color=ft.Colors.RED_400):
+            self.page.show_snack_bar(ft.SnackBar(content=ft.Text(msg), bgcolor=color))
+
+        def move(i, delta):
+            names = list(self.furniture_palette_names)
+            j = i + delta
+            if 0 <= j < len(names):
+                names[i], names[j] = names[j], names[i]
+                self._set_palette(names)
+                refresh_list()
+
+        def remove(name):
+            if len(self.furniture_palette_names) <= 1:
+                snack("家具は最低1つ必要です")
+                return
+            self._set_palette([n for n in self.furniture_palette_names if n != name])
+            refresh_list()
+
+        def refresh_list():
+            names = self.furniture_palette_names
+            items = []
+            for idx, name in enumerate(names):
+                row_controls = [ft.Text(name, size=13, expand=True)]
+                if idx > 0:
+                    row_controls.append(
+                        ft.TextButton("↑", on_click=lambda ev, i=idx: move(i, -1))
+                    )
+                if idx < len(names) - 1:
+                    row_controls.append(
+                        ft.TextButton("↓", on_click=lambda ev, i=idx: move(i, 1))
+                    )
+                row_controls.append(
+                    ft.TextButton(
+                        "✕",
+                        on_click=lambda ev, n=name: remove(n),
+                        style=ft.ButtonStyle(color=ft.Colors.RED_400),
+                    )
+                )
+                items.append(ft.Container(
+                    content=ft.Row(row_controls, spacing=0),
+                    padding=ft.Padding.only(left=10, right=4, top=2, bottom=2),
+                    bgcolor=ft.Colors.AMBER_50,
+                    border=ft.Border.all(1, ft.Colors.AMBER_200),
+                    border_radius=6,
+                ))
+            list_col.controls = items
+            try:
+                self._safe_update(list_col)
+            except Exception:
+                pass
+
+        def add(ev):
+            name = (name_input.value or "").strip()
+            if not name:
+                snack("家具名を入力してください")
+                return
+            if name in self.furniture_palette_names:
+                snack("すでに追加されています")
+                return
+            self._set_palette(self.furniture_palette_names + [name])
+            name_input.value = ""
+            try:
+                name_input.update()
+            except Exception:
+                pass
+            refresh_list()
+
+        def reset_default(ev):
+            self._set_palette(FLOORPLAN_FURNITURE_PALETTE[:])
+            refresh_list()
+
+        refresh_list()
+        dlg = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("家具パレットを編集"),
+            content=ft.Column([
+                ft.Row([name_input, ft.FilledButton("追加", on_click=add)], spacing=6),
+                ft.Divider(height=4),
+                ft.Text("↑↓で並べ替え、✕で削除（既存の配置は消えません）",
+                        size=11, color=ft.Colors.GREY_600),
+                list_col,
+            ], tight=True, spacing=6, width=320, scroll=ft.ScrollMode.AUTO),
+            actions=[
+                ft.TextButton("初期に戻す", on_click=reset_default),
+                ft.TextButton(
+                    "閉じる",
+                    on_click=lambda ev: (setattr(dlg, "open", False), dlg.update()),
+                ),
+            ],
+        )
+        self.page.show_dialog(dlg)
 
     def show_floorplan_selector(self, e):
         def find_cell(rr, cc):
@@ -375,7 +696,7 @@ class FloorplanMixin:
 
         def show_room_grid():
             path_text.value = "部屋を選んでください"
-            path_text.update()
+            self._safe_update(path_text)
             grid_rows = []
             for r in range(rows):
                 row_cells = []
@@ -397,7 +718,7 @@ class FloorplanMixin:
                 ft.Text("タップして部屋を選択", size=11, color=ft.Colors.GREY_600),
                 ft.Column(grid_rows, spacing=3, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
             ]
-            content_area.update()
+            self._safe_update(content_area)
 
         def show_furniture_list(rr, cc):
             cell = find_cell(rr, cc)
@@ -405,7 +726,7 @@ class FloorplanMixin:
                 set_location(f"({rr+1},{cc+1})")
                 return
             path_text.value = cell.get("room", "")
-            path_text.update()
+            self._safe_update(path_text)
             furn = cell.get("furniture", [])
             if not furn:
                 set_location(cell.get("room", ""))
@@ -430,7 +751,7 @@ class FloorplanMixin:
                 ft.Text("家具を選んでください", size=11, color=ft.Colors.GREY_600),
                 ft.Column(items, spacing=4),
             ]
-            content_area.update()
+            self._safe_update(content_area)
 
         def show_spot_list(rr, cc, furn_name):
             cell = find_cell(rr, cc)
@@ -442,7 +763,7 @@ class FloorplanMixin:
                 set_location(f"{cell.get('room', '')} > {furn_name}")
                 return
             path_text.value = f"{cell.get('room', '')} > {furn_name}"
-            path_text.update()
+            self._safe_update(path_text)
             items = []
             for s in furn.get("spots", []):
                 items.append(ft.Container(
@@ -459,7 +780,7 @@ class FloorplanMixin:
                 ft.Text("スポットを選んでください", size=11, color=ft.Colors.GREY_600),
                 ft.Column(items, spacing=4),
             ]
-            content_area.update()
+            self._safe_update(content_area)
 
         def set_location(loc_text):
             self.location_ref.current.value = loc_text
