@@ -4,8 +4,8 @@ MEMBERS_KEY = "lost_items_members_v1"
 SYNC_CONFIG_KEY = "lost_items_sync_v1"
 DELETED_IDS_KEY = "lost_items_deleted_v1"
 BACKUP_SNAPSHOT_KEY = "lost_items_backup_snapshot_v1"
-# Cloudflare 同期サーバーのURL（デプロイ後に設定。空なら設定画面で入力）
-SYNC_WORKER_URL = ""
+# Cloudflare 同期サーバーのURL（デプロイ済み。空なら設定画面で入力）
+SYNC_WORKER_URL = "https://lost-items-sync.shin488.workers.dev"
 BACKUP_SCHEMA = 1
 FLOORPLAN_KEY = "lost_items_floorplan_v1"
 FURNITURE_PALETTE_KEY = "lost_items_furniture_palette_v1"

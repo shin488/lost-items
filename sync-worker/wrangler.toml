@@ -2,9 +2,9 @@ name = "lost-items-sync"
 main = "src/index.js"
 compatibility_date = "2026-06-05"
 
-# KV ネームスペースを作成して id を埋める:
+# KV ネームスペースを作成して id を記入する:
 #   npx wrangler kv namespace create SYNC_KV
-# 表示される id を下の REPLACE_WITH_KV_NAMESPACE_ID と置き換えること（手順は docs/cloud-sync.md）。
+# 表示される id を下の id に設定すること（手順は docs/cloud-sync.md）。
 [[kv_namespaces]]
 binding = "SYNC_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "a440aeea33914185a602b3586ec74ff8"
