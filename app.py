@@ -447,7 +447,7 @@ class LostItemsApp(
                         ],
                         scrollable=False,
                         tab_alignment=ft.TabAlignment.FILL,
-                        label_text_style=ft.TextStyle(size=10),
+                        label_text_style=ft.TextStyle(size=10, weight=ft.FontWeight.BOLD),
                         unselected_label_text_style=ft.TextStyle(size=10),
                         label_padding=ft.Padding.symmetric(horizontal=2, vertical=0),
                         indicator_color=ACCENT_CORAL,

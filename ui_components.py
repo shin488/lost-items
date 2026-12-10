@@ -141,7 +141,7 @@ def make_memo_header(subtitle, title):
                 ft.Text("✎", size=13, color=ACCENT_CORAL, font_family=HAND_BODY_FONT),
                 ft.Text(subtitle, size=13, color=INK_MUTED, italic=True, font_family=HAND_BODY_FONT),
             ], spacing=4),
-            ft.Text(title, size=29, color=INK_TEAL, font_family=HAND_FONT),
+            ft.Text(title, size=32, color=INK_TEAL, font_family=HAND_FONT),
             ft.Row(
                 dashes + [ft.Container(height=1, bgcolor=RULE_COLOR, expand=True)],
                 spacing=3,

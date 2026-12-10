@@ -330,12 +330,14 @@ class MemberTabTest(unittest.TestCase):
             tabs=[ft.Tab(label=x) for x in labels],
             scrollable=False,
             tab_alignment=ft.TabAlignment.FILL,
-            label_text_style=ft.TextStyle(size=10),
+            label_text_style=ft.TextStyle(size=10, weight=ft.FontWeight.BOLD),
             unselected_label_text_style=ft.TextStyle(size=10),
             label_padding=ft.Padding.symmetric(horizontal=2, vertical=0),
         )
         self.assertFalse(bar.scrollable)
         self.assertEqual(len(bar.tabs), 7)
+        # 選択中のタブ文字は少し強調（太字）
+        self.assertEqual(bar.label_text_style.weight, ft.FontWeight.BOLD)
 
 
 class NotebookStyleTest(unittest.TestCase):
@@ -357,6 +359,8 @@ class NotebookStyleTest(unittest.TestCase):
         header = make_memo_header("サブ", "タイトル")
         title = header.controls[1]
         self.assertEqual(title.font_family, HAND_FONT)
+        # 一番大きな見出し文字は少し強調サイズ
+        self.assertEqual(title.size, 32)
 
     def test_sticky_note_is_slightly_rotated(self):
         from ui_components import make_sticky_note
