@@ -326,78 +326,6 @@ class RecordsMixin:
         )
         self.page.show_dialog(dlg)
 
-    def show_export_dialog(self, e):
-        data = json.dumps(self.records, ensure_ascii=False, indent=2)
-        text_field = ft.TextField(
-            value=data, multiline=True, min_lines=10, max_lines=20,
-            width=500, read_only=True,
-        )
-        dlg = ft.AlertDialog(
-            modal=True,
-            title=ft.Text("データをエクスポート"),
-            content=ft.Column([
-                ft.Text("以下のJSONをコピーして保存してください:", size=13),
-                text_field,
-            ], tight=True, spacing=8),
-            actions=[ft.TextButton("閉じる", on_click=lambda _: setattr(dlg, 'open', False) or dlg.update())],
-        )
-        e.page.show_dialog(dlg)
-
-    def show_import_dialog(self, e):
-        text_field = ft.TextField(
-            multiline=True, min_lines=5, max_lines=15, width=500,
-            hint_text="ここにJSONを貼り付け",
-        )
-
-        def do_import(ev):
-            try:
-                data = json.loads(text_field.value)
-                if not isinstance(data, list):
-                    raise ValueError("リスト形式のJSONが必要です")
-                for item in data:
-                    if not isinstance(item, dict) or "name" not in item:
-                        raise ValueError("各アイテムに name フィールドが必要です")
-                    item.setdefault("id", str(uuid.uuid4()))
-                    item.setdefault("category", "その他")
-                    item.setdefault("location", "")
-                    item.setdefault("location_parts", {})
-                    item.setdefault("lost_by", "")
-                    item.setdefault("found_by", "")
-                    item.setdefault("lost_date", "")
-                    item.setdefault("found_date", "")
-                    item.setdefault("resolved", False)
-                    item.setdefault("resolution_date", None)
-                self.records = data
-                storage.save_records(self.page, self.records)
-                dlg.open = False
-                dlg.update()
-                ev.page.show_snack_bar(ft.SnackBar(
-                    content=ft.Text(f"{len(data)}件のデータをインポートしました"),
-                    bgcolor=ft.Colors.TEAL_400))
-                self.refresh()
-            except Exception as ex:
-                ev.page.show_snack_bar(ft.SnackBar(
-                    content=ft.Text(f"インポートエラー: {ex}"),
-                    bgcolor=ft.Colors.RED_400))
-
-        def close(ev):
-            dlg.open = False
-            dlg.update()
-
-        dlg = ft.AlertDialog(
-            modal=True,
-            title=ft.Text("データをインポート"),
-            content=ft.Column([
-                ft.Text("JSONデータを貼り付けてください:", size=13),
-                text_field,
-            ], tight=True, spacing=8),
-            actions=[
-                ft.TextButton("キャンセル", on_click=close),
-                ft.FilledButton("インポート", on_click=do_import),
-            ],
-        )
-        e.page.show_dialog(dlg)
-
     def rebuild_category_dropdowns(self):
         opts = [ft.dropdown.Option("", "すべて")] + [ft.dropdown.Option(c) for c in self.categories]
         if self.search_dropdown_ref.current:
@@ -546,6 +474,8 @@ class RecordsMixin:
             bgcolor=ft.Colors.TEAL_400))
 
     def _render_members(self):
+        if hasattr(self, "_update_sync_status"):
+            self._update_sync_status()
         members = list(getattr(self, "members", []))
         lost_counts = Counter()
         found_counts = Counter()

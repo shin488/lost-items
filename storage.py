@@ -4,6 +4,9 @@ from constants import (
     STORAGE_KEY,
     CATEGORIES_KEY,
     MEMBERS_KEY,
+    SYNC_CONFIG_KEY,
+    DELETED_IDS_KEY,
+    BACKUP_SNAPSHOT_KEY,
     FLOORPLAN_KEY,
     FURNITURE_PALETTE_KEY,
     FLOORPLAN_FURNITURE_PALETTE,
@@ -67,6 +70,61 @@ def load_members():
 
 def save_members(members):
     _ls_set(MEMBERS_KEY, json.dumps(members, ensure_ascii=False))
+
+
+def load_sync_config():
+    raw = _ls_get(SYNC_CONFIG_KEY)
+    if raw:
+        try:
+            cfg = json.loads(raw)
+            if isinstance(cfg, dict):
+                return {
+                    "url": (cfg.get("url") or "").strip(),
+                    "household": (cfg.get("household") or "").strip(),
+                    "pass_hash": (cfg.get("pass_hash") or "").strip(),
+                    "last_sync_at": cfg.get("last_sync_at") or "",
+                    "revision": cfg.get("revision") or 0,
+                    "updated_at": cfg.get("updated_at") or "",
+                }
+        except Exception:
+            pass
+    return {"url": "", "household": "", "pass_hash": "", "last_sync_at": "", "revision": 0, "updated_at": ""}
+
+
+def save_sync_config(cfg):
+    _ls_set(SYNC_CONFIG_KEY, json.dumps(cfg, ensure_ascii=False))
+
+
+def load_deleted_ids():
+    raw = _ls_get(DELETED_IDS_KEY)
+    if raw:
+        try:
+            ids = json.loads(raw)
+            if isinstance(ids, list):
+                return [str(i) for i in ids]
+        except Exception:
+            pass
+    return []
+
+
+def save_deleted_ids(ids):
+    _ls_set(DELETED_IDS_KEY, json.dumps(list(ids), ensure_ascii=False))
+
+
+def load_backup_snapshot():
+    raw = _ls_get(BACKUP_SNAPSHOT_KEY)
+    if raw:
+        try:
+            data = json.loads(raw)
+            if isinstance(data, dict) and "data" in data:
+                return data
+        except Exception:
+            pass
+    return None
+
+
+def save_backup_snapshot(bundle):
+    _ls_set(BACKUP_SNAPSHOT_KEY, json.dumps(bundle, ensure_ascii=False))
 
 
 def load_floorplan():

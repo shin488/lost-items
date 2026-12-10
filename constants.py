@@ -1,6 +1,12 @@
 STORAGE_KEY = "lost_items_v4"
 CATEGORIES_KEY = "lost_items_categories_v1"
 MEMBERS_KEY = "lost_items_members_v1"
+SYNC_CONFIG_KEY = "lost_items_sync_v1"
+DELETED_IDS_KEY = "lost_items_deleted_v1"
+BACKUP_SNAPSHOT_KEY = "lost_items_backup_snapshot_v1"
+# Cloudflare 同期サーバーのURL（デプロイ後に設定。空なら設定画面で入力）
+SYNC_WORKER_URL = ""
+BACKUP_SCHEMA = 1
 FLOORPLAN_KEY = "lost_items_floorplan_v1"
 FURNITURE_PALETTE_KEY = "lost_items_furniture_palette_v1"
 MAX_GRID = 30

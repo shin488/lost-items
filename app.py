@@ -10,6 +10,7 @@ from mixins.records import RecordsMixin
 from mixins.floorplan import FloorplanMixin
 from mixins.analysis import AnalysisMixin
 from mixins.refresh import RefreshMixin
+from mixins.sync import SyncMixin
 from ui_components import (
     make_card,
     make_memo_header,
@@ -34,6 +35,7 @@ class LostItemsApp(
     FloorplanMixin,
     AnalysisMixin,
     RefreshMixin,
+    SyncMixin,
 ):
     def __init__(self, page: ft.Page):
         self.page = page
@@ -114,6 +116,7 @@ class LostItemsApp(
         self.lost_by_ref = ft.Ref[ft.Dropdown]()
         self.found_by_ref = ft.Ref[ft.Dropdown]()
         self.member_input_ref = ft.Ref[ft.TextField]()
+        self.sync_status_ref = ft.Ref[ft.Text]()
         self.found_flag = "いいえ"
         self.search_dropdown_ref = ft.Ref[ft.Dropdown]()
 
@@ -169,6 +172,7 @@ class LostItemsApp(
         )
 
         self.build_furniture_palette()
+        self._install_sync_hooks()
         self._build_views()
 
     def on_date_selected(self, e):
@@ -426,8 +430,25 @@ class LostItemsApp(
             accent_color=ACCENT_ROSE,
         )
 
+        sync_card = make_card(
+            ft.Column([
+                ft.Text("クラウド同期", size=14, weight=ft.FontWeight.BOLD, color=INK_TEAL),
+                ft.Text("記録・間取り・メンバーなどを家族の端末同士で自動共有します。"
+                        "設定は初回だけ（同期コード＋合言葉）で、あとは自動です。",
+                        size=11, color=INK_MUTED, italic=True),
+                ft.Text(ref=self.sync_status_ref, value=self._sync_status_text(),
+                        size=12, color=INK_MUTED),
+                ft.Row([
+                    ft.TextButton("同期を設定", on_click=self.show_sync_setup_dialog),
+                    ft.FilledButton("いますぐ同期", on_click=self.sync_now),
+                ], spacing=6),
+            ], spacing=8, tight=True),
+            accent_color=INK_TEAL,
+        )
+
         member_view = self._wrap_tab_view([
             make_memo_header("家族メンバーの登録と記録への人物付け", "メンバー管理"),
+            sync_card,
             member_card,
             member_assign_card,
         ])
@@ -521,4 +542,5 @@ class LostItemsApp(
         page.update()
         self.refresh()
         self.build_floorplan_grid()
+        self._start_sync_pull()
         page.on_load = self.on_page_load
