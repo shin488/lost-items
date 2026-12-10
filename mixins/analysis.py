@@ -14,6 +14,11 @@ from ui_components import (
     INK_DARK,
     INK_TEAL,
     INK_MUTED,
+    ACCENT_CORAL,
+    ACCENT_MUSTARD,
+    ACCENT_SKY,
+    ACCENT_SAGE,
+    BADGE_WARN_BG,
 )
 
 
@@ -66,8 +71,8 @@ class AnalysisMixin:
                             size=11,
                             weight=ft.FontWeight.W_600 if idx >= 5 else ft.FontWeight.NORMAL,
                             color=(
-                                ft.Colors.BLUE_700 if idx == 5
-                                else (ft.Colors.RED_600 if idx == 6 else ft.Colors.GREY_600)
+                                ACCENT_SKY if idx == 5
+                                else (ACCENT_CORAL if idx == 6 else ft.Colors.GREY_600)
                             ),
                             text_align=ft.TextAlign.CENTER,
                         ),
@@ -90,12 +95,12 @@ class AnalysisMixin:
                     day_records = lost_by_date.get(date_str, [])
                     cnt = len(day_records)
                     is_today = date_str == datetime.now().strftime("%Y-%m-%d")
-                    bg = ft.Colors.AMBER_100 if is_today else (
-                        ft.Colors.AMBER_50 if cnt > 0 else ft.Colors.GREY_100)
-                    border = ft.Border.all(2, ft.Colors.TEAL_600) if is_today else None
+                    bg = BADGE_WARN_BG if is_today else (
+                        PAPER_ALT_BG if cnt > 0 else ft.Colors.GREY_100)
+                    border = ft.Border.all(2, INK_TEAL) if is_today else None
                     day_color = (
-                        ft.Colors.BLUE_700 if idx == 5
-                        else (ft.Colors.RED_600 if idx == 6 else "#1a1a2e")
+                        ACCENT_SKY if idx == 5
+                        else (ACCENT_CORAL if idx == 6 else INK_DARK)
                     )
                     day_text = ft.Text(
                         str(day), size=13,
@@ -140,12 +145,12 @@ class AnalysisMixin:
             ft.Container(
                 ft.Column([
                     ft.Text("解決済み", size=11, color=INK_MUTED),
-                    ft.Text(str(resolved_total), size=22, weight=ft.FontWeight.BOLD, color="#2e8b57"),
+                    ft.Text(str(resolved_total), size=22, weight=ft.FontWeight.BOLD, color=ACCENT_SAGE),
                 ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=1),
                 padding=10, border_radius=8,
                 bgcolor=PAPER_BG, expand=True,
                 border=ft.Border.only(
-                    top=ft.BorderSide(3, "#2e8b57"),
+                    top=ft.BorderSide(3, ACCENT_SAGE),
                     left=ft.BorderSide(1, RULE_COLOR),
                     right=ft.BorderSide(1, RULE_COLOR),
                     bottom=ft.BorderSide(1, RULE_COLOR),
@@ -154,12 +159,12 @@ class AnalysisMixin:
             ft.Container(
                 ft.Column([
                     ft.Text("未解決", size=11, color=INK_MUTED),
-                    ft.Text(str(unresolved_total), size=22, weight=ft.FontWeight.BOLD, color="#c96b2c"),
+                    ft.Text(str(unresolved_total), size=22, weight=ft.FontWeight.BOLD, color=ACCENT_MUSTARD),
                 ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=1),
                 padding=10, border_radius=8,
                 bgcolor=PAPER_ALT_BG, expand=True,
                 border=ft.Border.only(
-                    top=ft.BorderSide(3, "#d99b26"),
+                    top=ft.BorderSide(3, ACCENT_MUSTARD),
                     left=ft.BorderSide(1, RULE_COLOR),
                     right=ft.BorderSide(1, RULE_COLOR),
                     bottom=ft.BorderSide(1, RULE_COLOR),
@@ -210,23 +215,23 @@ class AnalysisMixin:
                         ft.Text(f"{min_h/24:.1f}日" if min_h >= 24 else f"{min_h:.0f}時間",
                                 size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_700),
                     ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=0),
-                    padding=8, border_radius=8, bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.AMBER_50), expand=True,
+                    padding=8, border_radius=8, bgcolor=BADGE_WARN_BG, expand=True,
                 ),
                 ft.Container(
                     ft.Column([
                         ft.Text("平均", size=10, color=ft.Colors.GREY_600),
                         ft.Text(f"{avg_h/24:.1f}日" if avg_h >= 24 else f"{avg_h:.0f}時間",
-                                size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_700),
+                                size=14, weight=ft.FontWeight.BOLD, color=ACCENT_SKY),
                     ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=0),
-                    padding=8, border_radius=8, bgcolor=ft.Colors.BLUE_50, expand=True,
+                    padding=8, border_radius=8, bgcolor="#eef5fa", expand=True,
                 ),
                 ft.Container(
                     ft.Column([
                         ft.Text("最長", size=10, color=ft.Colors.GREY_600),
                         ft.Text(f"{max_h/24:.1f}日" if max_h >= 24 else f"{max_h:.0f}時間",
-                                size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.RED_700),
+                                size=14, weight=ft.FontWeight.BOLD, color=ACCENT_CORAL),
                     ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=0),
-                    padding=8, border_radius=8, bgcolor=ft.Colors.RED_50, expand=True,
+                    padding=8, border_radius=8, bgcolor="#fdf2ee", expand=True,
                 ),
             ], spacing=6))
 
@@ -251,7 +256,7 @@ class AnalysisMixin:
                         ft.Text(label, size=12, expand=True),
                         ft.Text(f"{cnt}件", size=11, color=ft.Colors.GREY_600),
                     ]),
-                    make_bar(pct, ft.Colors.TEAL_300),
+                    make_bar(pct, ACCENT_SAGE),
                 ], spacing=1))
 
         loc_rooms = Counter()
@@ -323,7 +328,7 @@ class AnalysisMixin:
                 brow.append(ft.Text(f"{cnt}件 ({pct:.0f}%)", size=11, color=ft.Colors.GREY_600))
                 sections.append(ft.Column([
                     ft.Row(brow),
-                    make_bar(pct, ft.Colors.TEAL_400),
+                    make_bar(pct, ACCENT_SAGE),
                 ], spacing=2))
             unspec = sum(1 for r in records if not (r.get("lost_by") or "").strip())
             if unspec:

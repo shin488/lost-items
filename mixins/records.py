@@ -14,6 +14,13 @@ from ui_components import (
     INK_DARK,
     INK_TEAL,
     INK_MUTED,
+    ACCENT_MUSTARD,
+    ACCENT_SKY,
+    ACCENT_SAGE,
+    BADGE_OK_BG,
+    BADGE_OK_INK,
+    BADGE_WARN_BG,
+    BADGE_WARN_INK,
 )
 
 
@@ -654,10 +661,10 @@ class RecordsMixin:
                                 "解決済み" if resolved else "未解決",
                                 size=10,
                                 weight=ft.FontWeight.W_600,
-                                color="#236645" if resolved else "#9a5400",
+                                color=BADGE_OK_INK if resolved else BADGE_WARN_INK,
                             ),
                             padding=ft.Padding.symmetric(horizontal=7, vertical=2),
-                            bgcolor="#e6f3ec" if resolved else "#fef3c7",
+                            bgcolor=BADGE_OK_BG if resolved else BADGE_WARN_BG,
                             border_radius=4,
                         ),
                     ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
@@ -668,7 +675,7 @@ class RecordsMixin:
                 bgcolor=PAPER_BG,
                 border_color=RULE_COLOR,
                 border_radius=8,
-                accent_color="#2e8b57" if resolved else "#d99b26",
+                accent_color=ACCENT_SAGE if resolved else ACCENT_MUSTARD,
                 margin=ft.Margin.only(bottom=6),
             )
             if resolved:
@@ -711,9 +718,9 @@ class RecordsMixin:
             ft.Divider(height=8, color=RULE_COLOR),
         ]
         rank_colors = {
-            1: ("#d99b26", "#fef9e7"),
-            2: ("#6c7a89", "#f2f4f7"),
-            3: ("#b87333", "#faefe6"),
+            1: (ACCENT_MUSTARD, BADGE_WARN_BG),
+            2: (ACCENT_SKY, "#eef5fa"),
+            3: ("#b07a4f", "#faefe6"),
         }
         for rank, (name, cnt) in enumerate(name_counts, 1):
             pct = cnt / total * 100

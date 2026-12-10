@@ -112,7 +112,7 @@ class SearchMixin:
             rc.append(
                 ft.Text(
                     "まだ記録が少ないため、一般的な傾向を表示しています",
-                    size=11, color=ft.Colors.ORANGE_700, italic=True,
+                    size=11, color=BADGE_WARN_INK, italic=True,
                 )
             )
         rc.append(ft.Text(self.search_context_info, size=12, color=ft.Colors.GREY_600))
@@ -125,13 +125,16 @@ class SearchMixin:
             )
         rc.append(ft.Divider(height=4))
 
-        from ui_components import make_bar, make_card, PAPER_BG, INK_DARK, INK_TEAL, INK_MUTED, RULE_COLOR
+        from ui_components import (
+            make_bar, make_card, PAPER_BG, PAPER_ALT_BG, INK_DARK, INK_TEAL, INK_MUTED,
+            RULE_COLOR, ACCENT_SKY, BADGE_WARN_INK,
+        )
 
         matched_records = [
             r for r in self.get_filtered() if utils.fuzzy_match(name, r.get("name", ""))
         ]
         for loc, w, pct, is_top in self.results:
-            color = INK_TEAL if is_top else "#4c83a6"
+            color = INK_TEAL if is_top else ACCENT_SKY
             contributing = [r for r in matched_records if r.get("location", "") == loc]
             contrib_text = ""
             if contributing:
@@ -160,15 +163,15 @@ class SearchMixin:
             card = make_card(
                 ft.Column([
                     ft.Row(title_row, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                    make_bar(pct, INK_TEAL if is_top else "#7fb3ba"),
+                    make_bar(pct, INK_TEAL if is_top else ACCENT_SKY),
                     ft.Text(contrib_text, size=10, color=INK_MUTED, italic=True)
                     if contrib_text else ft.Container(),
                 ], spacing=4, tight=True),
                 padding=10,
-                bgcolor="#f2f8f7" if is_top else PAPER_BG,
+                bgcolor=PAPER_ALT_BG if is_top else PAPER_BG,
                 border_color=RULE_COLOR,
                 border_radius=8,
-                accent_color=INK_TEAL if is_top else "#d0c4ae",
+                accent_color=INK_TEAL if is_top else RULE_COLOR,
             )
             rc.append(card)
         self.results_container.controls = rc

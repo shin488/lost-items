@@ -10,13 +10,13 @@ from constants import (
     FLOORPLAN_TEMPLATES,
     ROOM_NAME_PRESETS,
 )
-from ui_components import PAPER_BG, RULE_COLOR, INK_DARK, INK_TEAL
+from ui_components import PAPER_BG, RULE_COLOR, INK_DARK, INK_TEAL, ACCENT_MUSTARD
 
 _ROOM_PALETTE = [
-    (("リビング", "居間"), ("#fef9e7", "#d99b26")),
-    (("キッチン", "台所"), ("#eef8f5", "#2a9d8f")),
-    (("寝室", "子ども", "書斎"), ("#f4f1fa", "#7b6ba8")),
-    (("浴室", "洗面", "トイレ", "風呂"), ("#eef5fb", "#4c83a6")),
+    (("リビング", "居間"), ("#fef9e7", "#d9a441")),
+    (("キッチン", "台所"), ("#f2f8ee", "#7aa874")),
+    (("寝室", "子ども", "書斎"), ("#f4f1fa", "#9a86c8")),
+    (("浴室", "洗面", "トイレ", "風呂"), ("#eef5fb", "#5b8db8")),
     (("玄関", "廊下", "ベランダ", "庭"), ("#fdf2ee", "#d96b43")),
 ]
 
@@ -57,7 +57,7 @@ class FloorplanMixin:
                     if len(furn_names) > 3:
                         display += "…"
                     inner = [
-                        ft.Text(display, size=10, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800,
+                        ft.Text(display, size=10, weight=ft.FontWeight.BOLD, color=INK_TEAL,
                                 text_align=ft.TextAlign.CENTER, no_wrap=True,
                                 overflow=ft.TextOverflow.ELLIPSIS)
                     ]
@@ -120,7 +120,7 @@ class FloorplanMixin:
                 width=92, height=38,
                 bgcolor="#fef9e7",
                 border=ft.Border.only(
-                    left=ft.BorderSide(4, "#d99b26"),
+                    left=ft.BorderSide(4, ACCENT_MUSTARD),
                     top=ft.BorderSide(1, RULE_COLOR),
                     right=ft.BorderSide(1, RULE_COLOR),
                     bottom=ft.BorderSide(1, RULE_COLOR),
@@ -146,7 +146,7 @@ class FloorplanMixin:
             selected = (self.furn_placing == name)
             chip.bgcolor = "#e3f2ef" if selected else "#fef9e7"
             chip.border = ft.Border.only(
-                left=ft.BorderSide(5 if selected else 4, INK_TEAL if selected else "#d99b26"),
+                left=ft.BorderSide(5 if selected else 4, INK_TEAL if selected else ACCENT_MUSTARD),
                 top=ft.BorderSide(1, INK_TEAL if selected else RULE_COLOR),
                 right=ft.BorderSide(1, INK_TEAL if selected else RULE_COLOR),
                 bottom=ft.BorderSide(1, INK_TEAL if selected else RULE_COLOR),

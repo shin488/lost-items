@@ -39,6 +39,10 @@ class LostItemsApp(
         self.page = page
         page.title = "なくしもの探知機"
 
+        _btn_style = ft.ButtonStyle(
+            shape=ft.RoundedRectangleBorder(radius=14),
+            text_style=ft.TextStyle(font_family="Klee One", size=14),
+        )
         page.theme = ft.Theme(
             color_scheme=ft.ColorScheme(
                 primary=INK_TEAL,
@@ -53,6 +57,15 @@ class LostItemsApp(
             ),
             font_family="Klee One",
             use_material3=True,
+            button_theme=ft.ButtonTheme(style=_btn_style),
+            filled_button_theme=ft.ButtonTheme(style=_btn_style),
+            text_button_theme=ft.ButtonTheme(style=_btn_style),
+            dialog_theme=ft.DialogTheme(
+                shape=ft.RoundedRectangleBorder(radius=16),
+                bgcolor=PAPER_BG,
+                title_text_style=ft.TextStyle(font_family=HAND_FONT, size=20),
+                content_text_style=ft.TextStyle(font_family="Klee One", size=14),
+            ),
         )
 
         self.page.fonts = {
@@ -380,7 +393,12 @@ class LostItemsApp(
             floorplan_palette_card,
         ])
 
-        analysis_view = self._wrap_tab_view([self.ranking_container, self.analysis_progress, self.analysis_container])
+        analysis_view = self._wrap_tab_view([
+            make_memo_header("記録を振り返るノート", "分析"),
+            self.ranking_container,
+            self.analysis_progress,
+            self.analysis_container,
+        ])
 
         member_card = make_card(
             ft.Column([

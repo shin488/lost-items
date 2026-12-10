@@ -26,15 +26,21 @@ HAND_BODY_FONT = "Klee One"  # 本文用 手書きフォント
 TAPE_COLORS = ["#f2d492", "#a8d5ba", "#f4b8c1", "#a9cce3", "#d5c6e8"]
 _tape_cycle = count()
 
+# 状態バッジ（解決済み/未解決）の統一色
+BADGE_OK_BG = "#e9f4e4"
+BADGE_OK_INK = "#4c6b3f"
+BADGE_WARN_BG = "#fbeed3"
+BADGE_WARN_INK = "#8a6414"
+
 CARD_SHADOW = ft.BoxShadow(
     spread_radius=0, blur_radius=8, color="#14000000", offset=ft.Offset(0, 2)
 )
 
 STICKY_THEMES = [
-    ("#d99b26", "#fef9e7"),
-    ("#2a9d8f", "#eef8f6"),
-    ("#d96b43", "#fdf2ee"),
-    ("#4c83a6", "#eef5fa"),
+    (ACCENT_MUSTARD, "#fef9e7"),
+    (ACCENT_SAGE, "#eef6ec"),
+    (ACCENT_CORAL, "#fdf2ee"),
+    (ACCENT_SKY, "#eef5fa"),
 ]
 
 
