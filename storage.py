@@ -3,10 +3,12 @@ import json
 from constants import (
     STORAGE_KEY,
     CATEGORIES_KEY,
+    MEMBERS_KEY,
     FLOORPLAN_KEY,
     FURNITURE_PALETTE_KEY,
     FLOORPLAN_FURNITURE_PALETTE,
     DEFAULT_CATEGORIES,
+    DEFAULT_MEMBERS,
 )
 
 _js_window = None
@@ -49,6 +51,22 @@ def load_categories():
 
 def save_categories(cats):
     _ls_set(CATEGORIES_KEY, json.dumps(cats, ensure_ascii=False))
+
+
+def load_members():
+    raw = _ls_get(MEMBERS_KEY)
+    if raw:
+        try:
+            members = json.loads(raw)
+            if isinstance(members, list) and all(isinstance(m, str) for m in members):
+                return [m.strip() for m in members if m.strip()]
+        except Exception:
+            pass
+    return DEFAULT_MEMBERS[:]
+
+
+def save_members(members):
+    _ls_set(MEMBERS_KEY, json.dumps(members, ensure_ascii=False))
 
 
 def load_floorplan():

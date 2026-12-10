@@ -30,6 +30,11 @@ from constants import (
     BACKOFF_RF_WEIGHT,
     BACKOFF_ROOM_WEIGHT,
     FLOORPLAN_CANDIDATE_LIMIT,
+    PERSON_WEIGHT_SELF,
+    PERSON_WEIGHT_UNSPEC,
+    PERSON_WEIGHT_OTHER,
+    FINDER_MATCH_BOOST,
+    FINDER_OTHER_FACTOR,
 )
 from utils import fuzzy_match, parse_dt
 
@@ -98,6 +103,35 @@ def recency_weight(r, now=None):
     return 0.5 ** (age_days / RECENCY_HALFLIFE_DAYS)
 
 
+def person_weight(r, person=None):
+    """人別の重み。なくした人（lost_by）が本人なら最優先、未指定は共有証拠として半分、別人記録は補助。
+
+    見つけた人（found_by）が本人なら僅かにブーストする（見つけやすい場所の癖も参照する）。
+    person が None のときは全員を 1.0（従来動作）。
+    """
+    if not person:
+        return 1.0
+    person = person.strip()
+    loser = (r.get("lost_by") or "").strip()
+    finder = (r.get("found_by") or "").strip()
+    if loser == person:
+        w = PERSON_WEIGHT_SELF
+    elif not loser:
+        w = PERSON_WEIGHT_UNSPEC
+    else:
+        w = PERSON_WEIGHT_OTHER
+    if finder == person:
+        w *= FINDER_MATCH_BOOST
+    elif finder:
+        w *= FINDER_OTHER_FACTOR
+    return w
+
+
+def record_weight(r, now=None, person=None):
+    """直近性 × 人別 の合成重み。"""
+    return recency_weight(r, now) * person_weight(r, person)
+
+
 def build_name_to_category(records):
     name_to_cat = {}
     cat_counts = defaultdict(Counter)
@@ -111,15 +145,15 @@ def build_name_to_category(records):
     return name_to_cat
 
 
-def build_item_loc_graph(records_slice, weighted=False, now=None):
-    """アイテム⇄場所グラフ。weighted=True のとき直近性で重み付けする。"""
+def build_item_loc_graph(records_slice, weighted=False, now=None, person=None):
+    """アイテム⇄場所グラフ。weighted=True のとき直近性・人別で重み付けする。"""
     item_to_loc = defaultdict(Counter)
     loc_to_item = defaultdict(Counter)
     for r in records_slice:
         name = r.get("name", "")
         loc = r.get("location", "")
         if name and loc:
-            w = recency_weight(r, now) if weighted else 1
+            w = record_weight(r, now, person) if weighted else 1
             item_to_loc[name][loc] += w
             loc_to_item[loc][name] += w
     return item_to_loc, loc_to_item
@@ -170,7 +204,7 @@ def _loc_parts(r):
     return _split_loc(r.get("location") or "")
 
 
-def _build_direct_estimator(seeds_map, pool, now):
+def _build_direct_estimator(seeds_map, pool, now, person=None):
     """直接証拠の階層バックオフ推定器を作る。
 
     シード（マッチしたアイテム名）の記録から、場所の3階層
@@ -188,7 +222,7 @@ def _build_direct_estimator(seeds_map, pool, now):
         loc = (r.get("location") or "").strip()
         if name not in seeds_map or not loc:
             continue
-        w = recency_weight(r, now)
+        w = record_weight(r, now, person)
         room, furn, _spot = _loc_parts(r)
         item_total[name] += w
         room_w[name][room] += w
@@ -256,7 +290,7 @@ def _floorplan_candidate_locs(floorplan):
     return locs
 
 
-def unified_predict(query_name, records, search_cat, fallback=None, floorplan=None):
+def unified_predict(query_name, records, search_cat, fallback=None, floorplan=None, person=None):
     if not query_name:
         return None, ""
 
@@ -266,8 +300,9 @@ def unified_predict(query_name, records, search_cat, fallback=None, floorplan=No
         return get_default_tendencies(query_name)
 
     now = datetime.now()
+    person = (person or "").strip() or None
     pool = records if not search_cat else [r for r in records if r.get("category", "") == search_cat]
-    item_to_loc, loc_to_item = build_item_loc_graph(pool, weighted=True, now=now)
+    item_to_loc, loc_to_item = build_item_loc_graph(pool, weighted=True, now=now, person=person)
     loc_sim = build_loc_sim_graph(pool)
 
     if not item_to_loc:
@@ -345,7 +380,7 @@ def unified_predict(query_name, records, search_cat, fallback=None, floorplan=No
         return [], ""
 
     # --- 直接証拠（階層バックオフ）と融合 ---
-    direct_score, room_affinity = _build_direct_estimator(seeds_map, pool, now)
+    direct_score, room_affinity = _build_direct_estimator(seeds_map, pool, now, person=person)
     direct_vals = {loc: direct_score(loc) for loc in location_scores}
     direct_sum = sum(direct_vals.values())
     rwr_sum = sum(location_scores.values()) or 1.0
@@ -393,10 +428,9 @@ def unified_predict(query_name, records, search_cat, fallback=None, floorplan=No
         hdiff = abs(dt.hour - chour)
         hdiff = min(hdiff, 24 - hdiff)
         hw = math.exp(-hdiff ** 2 / HOUR_SIGMA_SQ)
-        age_days = max(0, (now - dt).days)
-        rw = 0.5 ** (age_days / RECENCY_HALFLIFE_DAYS)
-        loc_temp_sum[loc] += dw * hw * rw
-        loc_temp_cnt[loc] += 1
+        weight = record_weight(r, now, person)
+        loc_temp_sum[loc] += dw * hw * weight
+        loc_temp_cnt[loc] += weight
 
     loc_temp_avg = {loc: loc_temp_sum[loc] / loc_temp_cnt[loc] for loc in loc_temp_cnt}
     if loc_temp_avg:
@@ -435,4 +469,14 @@ def unified_predict(query_name, records, search_cat, fallback=None, floorplan=No
     )
     kind = "同カテゴリ" if not has_direct else "直接一致"
     ctx = f"グラフ伝搬（{kind}）: 起点{len(seeds)} + 関連{n_related}"
+    if person:
+        person_count = sum(
+            1 for r in pool
+            if (r.get("lost_by") or "").strip() == person
+            and (r.get("location") or "").strip()
+        )
+        if person_count > 0:
+            ctx += f" / {person}中心"
+        else:
+            ctx += f" / {person}の記録なし・全員で予測"
     return results_list, ctx

@@ -18,6 +18,7 @@ class SearchMixin:
         self.results, self.search_context_info = predict.unified_predict(
             name, self.records, self.search_cat,
             floorplan=getattr(self, "floorplan", None),
+            person=getattr(self, "search_person", "") or None,
         )
         self.search_loading = False
         self.tabs.selected_index = 0
@@ -37,12 +38,18 @@ class SearchMixin:
         self.results, self.search_context_info = predict.unified_predict(
             q, self.records, self.search_cat,
             floorplan=getattr(self, "floorplan", None),
+            person=getattr(self, "search_person", "") or None,
         )
         self.search_loading = False
         self.refresh()
 
     def on_search_cat_change(self, e):
         self.search_cat = e.control.value
+        self.results = None
+        self.refresh()
+
+    def on_search_person_change(self, e):
+        self.search_person = e.control.value or ""
         self.results = None
         self.refresh()
 
@@ -58,6 +65,16 @@ class SearchMixin:
         self.name_ref.current.update()
         self.date_ref.current.update()
         self.location_ref.current.update()
+        # 検索時の「なくした人」をそのまま記録フォームに引き継ぐ
+        lost_ref = getattr(self, "lost_by_ref", None)
+        found_ref = getattr(self, "found_by_ref", None)
+        if lost_ref is not None and getattr(lost_ref, "current", None) is not None:
+            person = (getattr(self, "search_person", "") or "").strip()
+            lost_ref.current.value = person if person in getattr(self, "members", []) else ""
+            lost_ref.current.update()
+        if found_ref is not None and getattr(found_ref, "current", None) is not None:
+            found_ref.current.value = ""
+            found_ref.current.update()
         self.tabs.selected_index = 1
         self.tabs.update()
 

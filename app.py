@@ -59,10 +59,15 @@ class LostItemsApp(
             if "id" not in r:
                 r["id"] = str(uuid.uuid4())
                 needs_save = True
+            if "lost_by" not in r or "found_by" not in r:
+                r.setdefault("lost_by", "")
+                r.setdefault("found_by", "")
+                needs_save = True
         if needs_save:
             storage.save_records(page, self.records)
 
         self.categories = storage.load_categories()
+        self.members = storage.load_members()
         self.floorplan = storage.load_floorplan()
         self.floorplan.setdefault("name", "マイ間取り")
         self.floorplan.setdefault("cell_size", 80)
@@ -72,6 +77,7 @@ class LostItemsApp(
             storage.save_floorplan(self.floorplan)
         self.search_val = ""
         self.search_cat = ""
+        self.search_person = ""
         self.results = None
         self.search_context_info = ""
         self.search_loading = False
@@ -84,6 +90,9 @@ class LostItemsApp(
         self.date_ref = ft.Ref[ft.TextField]()
         self.location_ref = ft.Ref[ft.TextField]()
         self.category_ref = ft.Ref[ft.Dropdown]()
+        self.search_person_ref = ft.Ref[ft.Dropdown]()
+        self.lost_by_ref = ft.Ref[ft.Dropdown]()
+        self.found_by_ref = ft.Ref[ft.Dropdown]()
         self.found_flag = "いいえ"
         self.search_dropdown_ref = ft.Ref[ft.Dropdown]()
 
@@ -179,6 +188,16 @@ class LostItemsApp(
     def _build_views(self):
         page = self.page
 
+        search_person_dropdown = ft.Dropdown(
+            ref=self.search_person_ref,
+            label="なくした人",
+            options=([ft.dropdown.Option("", "全員")]
+                     + [ft.dropdown.Option(m) for m in self.members]),
+            value="",
+            expand=True,
+            on_select=self.on_search_person_change,
+        )
+
         search_dropdown = ft.Dropdown(
             ref=self.search_dropdown_ref,
             label="カテゴリで絞り込み",
@@ -190,6 +209,7 @@ class LostItemsApp(
 
         search_form_card = make_card(
             ft.Column([
+                ft.Row([search_person_dropdown]),
                 ft.Row([search_dropdown]),
                 ft.Row([
                     ft.TextField(ref=self.search_ref, label="なくした物は？",
@@ -239,7 +259,26 @@ class LostItemsApp(
                         expand=True,
                     ),
                     ft.TextButton("カテゴリ管理", on_click=self.show_category_dialog),
+                    ft.TextButton("メンバー管理", on_click=self.show_member_dialog),
                 ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Row([
+                    ft.Dropdown(
+                        ref=self.lost_by_ref,
+                        label="なくした人",
+                        options=([ft.dropdown.Option("", "指定しない")]
+                                 + [ft.dropdown.Option(m) for m in self.members]),
+                        value="",
+                        expand=True,
+                    ),
+                    ft.Dropdown(
+                        ref=self.found_by_ref,
+                        label="見つけた人",
+                        options=([ft.dropdown.Option("", "指定しない")]
+                                 + [ft.dropdown.Option(m) for m in self.members]),
+                        value="",
+                        expand=True,
+                    ),
+                ], spacing=8),
                 ft.Row([
                     ft.TextField(
                         ref=self.date_ref,

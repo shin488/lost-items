@@ -299,6 +299,37 @@ class AnalysisMixin:
                         ft.Container(ft.Text(f"{cnt}件 {pct:.0f}%", size=10, color=ft.Colors.GREY_600)),
                     ]))
 
+        # 人別（なくした人）— 人が指定された記録がある場合のみ表示
+        person_counts = Counter()
+        finder_counts = Counter()
+        for r in records:
+            if (r.get("lost_by") or "").strip():
+                person_counts[r["lost_by"].strip()] += 1
+            if (r.get("found_by") or "").strip():
+                finder_counts[r["found_by"].strip()] += 1
+        if person_counts:
+            sections.append(ft.Divider(height=16))
+            sections.append(ft.Text("人別（なくした人）", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800))
+            sections.append(ft.Text("検索で人を選ぶと、その人の癖に合わせて予測します",
+                                    size=11, color=ft.Colors.GREY_600, italic=True))
+            sections.append(ft.Divider(height=8))
+            ptotal = sum(person_counts.values())
+            for person, cnt in person_counts.most_common():
+                pct = cnt / ptotal * 100 if ptotal else 0
+                brow = [ft.Text(person, size=12, weight=ft.FontWeight.W_600, expand=True)]
+                if finder_counts.get(person):
+                    brow.append(ft.Text(f"見つけた {finder_counts[person]}件",
+                                        size=10, color=ft.Colors.GREY_500, italic=True))
+                brow.append(ft.Text(f"{cnt}件 ({pct:.0f}%)", size=11, color=ft.Colors.GREY_600))
+                sections.append(ft.Column([
+                    ft.Row(brow),
+                    make_bar(pct, ft.Colors.TEAL_400),
+                ], spacing=2))
+            unspec = sum(1 for r in records if not (r.get("lost_by") or "").strip())
+            if unspec:
+                sections.append(ft.Text(f"人物未指定の記録: {unspec}件（全員の予測に使われます）",
+                                        size=10, color=ft.Colors.GREY_500, italic=True))
+
         return sections
 
     def _navigate_cal(self, delta):

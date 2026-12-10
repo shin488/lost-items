@@ -50,6 +50,12 @@ class RecordsMixin:
         name = self.name_ref.current.value.strip()
         location = self.location_ref.current.value.strip()
         found = (self.found_flag or "はい") == "はい"
+        lost_by = ""
+        found_by = ""
+        if getattr(self, "lost_by_ref", None) is not None and self.lost_by_ref.current is not None:
+            lost_by = (self.lost_by_ref.current.value or "").strip()
+        if getattr(self, "found_by_ref", None) is not None and self.found_by_ref.current is not None:
+            found_by = (self.found_by_ref.current.value or "").strip()
         if not name:
             e.page.show_snack_bar(ft.SnackBar(
                 content=ft.Text("「なくした物」を入力してください"), bgcolor=ft.Colors.RED_400))
@@ -74,6 +80,8 @@ class RecordsMixin:
                 "category": self.category_ref.current.value or "その他",
                 "location": location,
                 "location_parts": location_parts,
+                "lost_by": lost_by,
+                "found_by": found_by,
                 "lost_date": lost_date,
                 "found_date": datetime.now().strftime("%Y-%m-%d %H:%M"),
                 "resolved": True,
@@ -87,6 +95,8 @@ class RecordsMixin:
                 "category": self.category_ref.current.value or "その他",
                 "location": "",
                 "location_parts": {},
+                "lost_by": lost_by,
+                "found_by": "",
                 "lost_date": lost_date,
                 "found_date": "",
                 "resolved": False,
@@ -102,6 +112,10 @@ class RecordsMixin:
         self.category_ref.current.value = ""
         self.date_ref.current.value = datetime.now().strftime("%Y-%m-%d")
         self.location_ref.current.value = ""
+        if getattr(self, "lost_by_ref", None) is not None and self.lost_by_ref.current is not None:
+            self.lost_by_ref.current.value = ""
+        if getattr(self, "found_by_ref", None) is not None and self.found_by_ref.current is not None:
+            self.found_by_ref.current.value = ""
         self.found_flag = "いいえ"
         if getattr(self, "found_loc_container", None) is not None:
             self.found_loc_container.visible = False
@@ -112,6 +126,10 @@ class RecordsMixin:
         self.category_ref.current.update()
         self.date_ref.current.update()
         self.location_ref.current.update()
+        if getattr(self, "lost_by_ref", None) is not None and self.lost_by_ref.current is not None:
+            self.lost_by_ref.current.update()
+        if getattr(self, "found_by_ref", None) is not None and self.found_by_ref.current is not None:
+            self.found_by_ref.current.update()
         self.refresh()
 
     def find_record_idx(self, rid):
@@ -164,6 +182,21 @@ class RecordsMixin:
             options=edit_cat_opts, width=300,
         )
 
+        def person_options(current):
+            values = list(self.members)
+            if current and current not in values:
+                values.insert(0, current)
+            return [ft.dropdown.Option("", "指定しない")] + [ft.dropdown.Option(m) for m in values]
+
+        edit_lost_by = ft.Dropdown(
+            label="なくした人", value=r.get("lost_by", "") or "",
+            options=person_options(r.get("lost_by", "") or ""), width=300,
+        )
+        edit_found_by = ft.Dropdown(
+            label="見つけた人", value=r.get("found_by", "") or "",
+            options=person_options(r.get("found_by", "") or ""), width=300,
+        )
+
         def save_edit(e):
             idx2 = self.find_record_idx(rid)
             if idx2 is None:
@@ -184,6 +217,8 @@ class RecordsMixin:
             if len(new_parts) >= 3:
                 self.records[idx2]["location_parts"]["spot"] = new_parts[2]
             self.records[idx2]["lost_date"] = edit_lost_date.value.strip() or self.records[idx2].get("lost_date", "")
+            self.records[idx2]["lost_by"] = (edit_lost_by.value or "").strip()
+            self.records[idx2]["found_by"] = (edit_found_by.value or "").strip()
             storage.save_records(self.page, self.records)
             dlg.open = False
             dlg.update()
@@ -195,6 +230,7 @@ class RecordsMixin:
             title=ft.Text("記録を編集"),
             content=ft.Column([
                 edit_name, edit_category, edit_lost_date, edit_location,
+                edit_lost_by, edit_found_by,
             ], tight=True, spacing=8, scroll=ft.ScrollMode.AUTO),
             actions=[
                 ft.TextButton("キャンセル", on_click=lambda e: setattr(dlg, 'open', False) or dlg.update()),
@@ -221,13 +257,66 @@ class RecordsMixin:
         idx = self.find_record_idx(rid)
         if idx is None:
             return
-        self.records[idx]["resolved"] = True
-        self.records[idx]["resolution_date"] = datetime.now().strftime("%Y-%m-%d %H:%M")
-        storage.save_records(self.page, self.records)
-        self.page.show_snack_bar(ft.SnackBar(
-            content=ft.Text(f"「{self.records[idx].get('name', '')}」を見つかりました！"),
-            bgcolor=ft.Colors.TEAL_400))
-        self.refresh()
+        rec = self.records[idx]
+        members = list(getattr(self, "members", []))
+        loser = (rec.get("lost_by") or "").strip()
+        default_finder = loser if loser in members else (members[0] if members else "")
+        finder_opts = [ft.dropdown.Option("", "指定しない")] + [ft.dropdown.Option(m) for m in members]
+        if loser and loser not in members:
+            finder_opts.append(ft.dropdown.Option(loser))
+        finder_input = ft.Dropdown(
+            label="見つけた人", value=default_finder,
+            options=finder_opts, width=300,
+        )
+        place_input = ft.TextField(
+            label="見つかった場所（任意）", hint_text="例: リビング > ソファ > 隙間",
+            width=300,
+        )
+
+        def confirm(e):
+            idx2 = self.find_record_idx(rid)
+            if idx2 is None:
+                return
+            self.records[idx2]["resolved"] = True
+            self.records[idx2]["resolution_date"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+            self.records[idx2]["found_by"] = (finder_input.value or "").strip()
+            if not self.records[idx2].get("found_date"):
+                self.records[idx2]["found_date"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+            place = place_input.value.strip()
+            if place:
+                self.records[idx2]["location"] = place
+                parts = place.split(" > ")
+                lp = {}
+                if len(parts) >= 1 and parts[0]:
+                    lp["room"] = parts[0]
+                if len(parts) >= 2:
+                    lp["furniture"] = parts[1]
+                if len(parts) >= 3:
+                    lp["spot"] = parts[2]
+                self.records[idx2]["location_parts"] = lp
+            storage.save_records(self.page, self.records)
+            dlg.open = False
+            dlg.update()
+            self.page.show_snack_bar(ft.SnackBar(
+                content=ft.Text(f"「{self.records[idx2].get('name', '')}」を見つけました！"),
+                bgcolor=ft.Colors.TEAL_400))
+            self.refresh()
+
+        dlg = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(f"「{rec.get('name', '')}」を見つけましたか？"),
+            content=ft.Column([
+                finder_input,
+                place_input,
+                ft.Text("場所を入れると、人別の予測に使われます。",
+                        size=11, color=ft.Colors.GREY_600),
+            ], tight=True, spacing=8),
+            actions=[
+                ft.TextButton("キャンセル", on_click=lambda e: setattr(dlg, 'open', False) or dlg.update()),
+                ft.FilledButton("見つけた", on_click=confirm),
+            ],
+        )
+        self.page.show_dialog(dlg)
 
     def show_export_dialog(self, e):
         data = json.dumps(self.records, ensure_ascii=False, indent=2)
@@ -264,6 +353,8 @@ class RecordsMixin:
                     item.setdefault("category", "その他")
                     item.setdefault("location", "")
                     item.setdefault("location_parts", {})
+                    item.setdefault("lost_by", "")
+                    item.setdefault("found_by", "")
                     item.setdefault("lost_date", "")
                     item.setdefault("found_date", "")
                     item.setdefault("resolved", False)
@@ -308,6 +399,30 @@ class RecordsMixin:
         if self.category_ref.current:
             self.category_ref.current.options = cat_opts
             self.category_ref.current.update()
+
+    def rebuild_person_dropdowns(self):
+        values = list(getattr(self, "members", []))
+        for r in self.records:
+            for key in ("lost_by", "found_by"):
+                v = (r.get(key) or "").strip()
+                if v and v not in values:
+                    values.append(v)
+        record_opts = [ft.dropdown.Option("", "指定しない")] + [ft.dropdown.Option(m) for m in values]
+        search_opts = [ft.dropdown.Option("", "全員")] + [ft.dropdown.Option(m) for m in values]
+        for ref, opts in (
+            (getattr(self, "lost_by_ref", None), record_opts),
+            (getattr(self, "found_by_ref", None), record_opts),
+            (getattr(self, "search_person_ref", None), search_opts),
+        ):
+            if ref is not None and getattr(ref, "current", None) is not None:
+                cur = ref.current.value or ""
+                valid = {o.key if o.key is not None else o.text for o in opts}
+                # Optionの表示名で持つ値も許容する
+                valid |= {o.text for o in opts}
+                ref.current.options = opts
+                if cur not in valid:
+                    ref.current.value = ""
+                ref.current.update()
 
     def show_category_dialog(self, e):
         cats = self.categories[:]
@@ -373,6 +488,84 @@ class RecordsMixin:
         )
         e.page.show_dialog(dlg)
 
+    def show_member_dialog(self, e):
+        members = list(getattr(self, "members", []))
+        member_input = ft.TextField(label="新しいメンバー名", hint_text="例: リナ", expand=True)
+        member_list = ft.Column(spacing=4)
+
+        def safe_update(control):
+            try:
+                if getattr(control, "page", None):
+                    control.update()
+            except Exception:
+                pass
+
+        def refresh_member_ui():
+            used = set()
+            for r in self.records:
+                for key in ("lost_by", "found_by"):
+                    v = (r.get(key) or "").strip()
+                    if v:
+                        used.add(v)
+            rows = []
+            for i, m in enumerate(members):
+                in_use = m in used
+                btn = ft.TextButton("削除",
+                    on_click=(lambda ev, idx=i: delete_member(idx)) if not in_use else None,
+                )
+                rows.append(ft.Row([
+                    ft.Text(m, expand=True, size=14),
+                    ft.Text("使用中" if in_use else "", size=11, color=ft.Colors.GREY_500, italic=True),
+                    btn,
+                ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN))
+            member_list.controls = rows
+            safe_update(member_list)
+
+        def delete_member(idx):
+            members.pop(idx)
+            self.members = members[:]
+            storage.save_members(self.members)
+            refresh_member_ui()
+            self.rebuild_person_dropdowns()
+
+        def add_member(ev):
+            name = member_input.value.strip()
+            if not name:
+                ev.page.show_snack_bar(ft.SnackBar(content=ft.Text("メンバー名を入力してください")))
+                return
+            if name in members:
+                ev.page.show_snack_bar(ft.SnackBar(content=ft.Text("既に登録されています")))
+                return
+            members.append(name)
+            self.members = members[:]
+            storage.save_members(self.members)
+            member_input.value = ""
+            safe_update(member_input)
+            refresh_member_ui()
+            self.rebuild_person_dropdowns()
+
+        def close_dlg(ev):
+            dlg.open = False
+            safe_update(dlg)
+
+        refresh_member_ui()
+        dlg = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("メンバー管理"),
+            content=ft.Column([
+                ft.Text("なくした人・見つけた人の候補を管理します。\n人ごとに予測の癖が反映されます。",
+                        size=11, color=ft.Colors.GREY_600),
+                ft.Row([
+                    member_input,
+                    ft.FilledButton("追加", on_click=add_member),
+                ], tight=True),
+                ft.Divider(height=4),
+                member_list,
+            ], tight=True, spacing=8, width=350),
+            actions=[ft.TextButton("閉じる", on_click=close_dlg)],
+        )
+        e.page.show_dialog(dlg)
+
     def _render_history(self):
         if not self.records:
             self.history_container.controls = [
@@ -392,6 +585,13 @@ class RecordsMixin:
             subtitle = f"{loc}  ({fd})"
             if cat:
                 subtitle = f"[{cat}] {subtitle}"
+            person_bits = []
+            if (r.get("lost_by") or "").strip():
+                person_bits.append(f"{r['lost_by'].strip()}がなくした")
+            if (r.get("found_by") or "").strip():
+                person_bits.append(f"{r['found_by'].strip()}が見つけた")
+            if person_bits:
+                subtitle += "  " + " / ".join(person_bits)
             if resolved:
                 subtitle += " 解決済み"
             trailing_btns = [

@@ -1,9 +1,11 @@
 STORAGE_KEY = "lost_items_v4"
 CATEGORIES_KEY = "lost_items_categories_v1"
+MEMBERS_KEY = "lost_items_members_v1"
 FLOORPLAN_KEY = "lost_items_floorplan_v1"
 FURNITURE_PALETTE_KEY = "lost_items_furniture_palette_v1"
 MAX_GRID = 30
 DEFAULT_CATEGORIES = ["財布", "鍵", "スマホ", "イヤホン", "傘", "本", "文房具", "衣類", "カバン", "その他"]
+DEFAULT_MEMBERS = []  # メンバー管理ダイアログで登録する（空でも自由入力なしで「指定しない」が使える）
 FLOORPLAN_FURNITURE_PALETTE = ["ソファ", "テーブル", "デスク", "本棚", "ベッド", "椅子", "テレビ", "ラグ", "クローゼット", "収納", "机", "コンロ", "冷蔵庫", "流し場"]
 ROOM_NAME_PRESETS = [
     "リビング", "キッチン", "寝室", "子ども部屋", "書斎",
@@ -157,3 +159,10 @@ BACKOFF_FULL_WEIGHT = 0.35    # 場所全体の一致
 BACKOFF_RF_WEIGHT = 0.35      # 部屋＞家具の一致
 BACKOFF_ROOM_WEIGHT = 0.30    # 部屋のみの一致
 FLOORPLAN_CANDIDATE_LIMIT = 5  # 間取り由来の追加候補の上限
+
+# --- 人別予測（なくした人の癖を優先する） ---
+PERSON_WEIGHT_SELF = 1.0       # なくした人が指定者本人
+PERSON_WEIGHT_UNSPEC = 0.5     # なくした人が未指定（従来データ・共有証拠）
+PERSON_WEIGHT_OTHER = 0.25     # なくした人が別人
+FINDER_MATCH_BOOST = 1.15      # 見つけた人も指定者のときの追加ブースト
+FINDER_OTHER_FACTOR = 0.95     # 見つけた人が別人のときの減衰

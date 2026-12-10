@@ -9,10 +9,12 @@ from predict import (
     build_loc_sim_graph,
     unified_predict,
     name_match_score,
+    person_weight,
 )
 
 
-def make_record(name, location, category="その他", found_date="2026-11-20"):
+def make_record(name, location, category="その他", found_date="2026-11-20",
+                lost_by="", found_by=""):
     return {
         "id": "test-id",
         "name": name,
@@ -20,6 +22,8 @@ def make_record(name, location, category="その他", found_date="2026-11-20"):
         "category": category,
         "found_date": found_date,
         "resolved": False,
+        "lost_by": lost_by,
+        "found_by": found_by,
     }
 
 
@@ -216,6 +220,111 @@ class TestUnifiedPredictV2(unittest.TestCase):
         # 間取りを渡さなければ候補は増えない
         plain, _ = unified_predict("財布", records, None)
         self.assertNotIn("リビング > 本棚", [r[0] for r in plain])
+
+
+class TestPersonPredict(unittest.TestCase):
+    def test_person_weight_tiers(self):
+        self.assertEqual(person_weight({"lost_by": "リナ"}, "リナ"), 1.0)
+        self.assertEqual(person_weight({"lost_by": ""}, "リナ"), 0.5)
+        self.assertEqual(person_weight({"lost_by": "ケン"}, "リナ"), 0.25)
+        self.assertAlmostEqual(
+            person_weight({"lost_by": "リナ", "found_by": "リナ"}, "リナ"), 1.15
+        )
+        self.assertEqual(person_weight({"lost_by": "ケン"}, None), 1.0)
+        self.assertEqual(person_weight({"lost_by": "ケン"}, ""), 1.0)
+
+    def test_person_specific_prediction(self):
+        # 別人の記録が多くても、本人の癖が最優先される
+        records = (
+            [make_record("財布", "カバンの中", "財布", lost_by="リナ", found_by="リナ")] * 3
+            + [make_record("財布", "玄関 > 鍵置きトレイ", "財布", lost_by="ケン", found_by="ケン")] * 6
+        )
+        results, ctx = unified_predict("財布", records, None, person="リナ")
+        self.assertEqual(results[0][0], "カバンの中")
+        self.assertIn("リナ中心", ctx)
+        # 人を指定しない場合は件数の多い別人の癖が勝つ（従来動作）
+        results_all, _ = unified_predict("財布", records, None)
+        self.assertEqual(results_all[0][0], "玄関 > 鍵置きトレイ")
+
+    def test_person_without_records_falls_back_to_all(self):
+        records = [make_record("財布", "カバンの中", "財布", lost_by="リナ")]
+        results, ctx = unified_predict("財布", records, None, person="ユイ")
+        self.assertTrue(results)
+        self.assertIn("全員で予測", ctx)
+
+
+class _RefVal:
+    def __init__(self, v=""):
+        self.value = v
+
+    def update(self):
+        pass
+
+
+class _Ref:
+    def __init__(self, v=""):
+        self.current = _RefVal(v)
+
+
+class _ClientStorage:
+    def set(self, key, value):
+        return True
+
+
+class _StubPage:
+    def __init__(self):
+        self.client_storage = _ClientStorage()
+        self.snackbars = []
+
+    def show_snack_bar(self, snack):
+        self.snackbars.append(snack)
+
+
+class TestRecordPersonFields(unittest.TestCase):
+    def _make_app(self):
+        from mixins.records import RecordsMixin
+
+        class PersonApp(RecordsMixin):
+            def __init__(self):
+                self.page = _StubPage()
+                self.records = []
+                self.categories = ["財布"]
+                self.name_ref = _Ref("財布")
+                self.category_ref = _Ref("財布")
+                self.date_ref = _Ref("2026-12-10")
+                self.location_ref = _Ref("机の上")
+                self.lost_by_ref = _Ref("リナ")
+                self.found_by_ref = _Ref("ケン")
+                self.found_flag = "はい"
+
+            def refresh(self):
+                pass
+
+        return PersonApp()
+
+    def test_found_record_saves_both_persons(self):
+        app = self._make_app()
+        event = type("E", (), {"page": app.page})()
+        app.on_add_record(event)
+        self.assertEqual(len(app.records), 1)
+        self.assertEqual(app.records[0]["lost_by"], "リナ")
+        self.assertEqual(app.records[0]["found_by"], "ケン")
+
+    def test_unresolved_record_clears_finder(self):
+        app = self._make_app()
+        app.found_flag = "いいえ"
+        event = type("E", (), {"page": app.page})()
+        app.on_add_record(event)
+        self.assertEqual(app.records[0]["lost_by"], "リナ")
+        self.assertEqual(app.records[0]["found_by"], "")
+
+
+class TestMembersStorage(unittest.TestCase):
+    def test_load_members_returns_list(self):
+        import storage
+
+        members = storage.load_members()
+        self.assertIsInstance(members, list)
 
 
 if __name__ == "__main__":
