@@ -4,6 +4,7 @@ import unittest
 import flet as ft
 
 from mixins.floorplan import FloorplanMixin
+from mixins.records import RecordsMixin
 from constants import FLOORPLAN_TEMPLATES
 
 
@@ -193,6 +194,51 @@ class FloorplanPhase1Test(unittest.TestCase):
         _, content_area, _ = self._open_selector()
         texts = [c.value for c in content_area.controls if hasattr(c, "value")]
         self.assertIn("まだ間取りが作られていません", texts)
+
+
+class HistoryTabSplitTest(unittest.TestCase):
+    """「見つかったもの」「まだ見つかっていないもの」タブへの振り分け確認。"""
+
+    class _TabApp(RecordsMixin):
+        def __init__(self, records):
+            self.records = records
+            self.found_list_container = ft.Column(spacing=4)
+            self.lost_list_container = ft.Column(spacing=4)
+
+    def _rec(self, name, resolved, location="リビング > ソファ"):
+        return {
+            "id": name, "name": name, "category": "その他",
+            "location": location if resolved else "",
+            "location_parts": {}, "lost_by": "", "found_by": "",
+            "lost_date": "2026-12-01",
+            "found_date": "2026-12-02 10:00" if resolved else "",
+            "resolved": resolved, "resolution_date": None,
+        }
+
+    def test_splits_found_and_lost_lists(self):
+        app = self._TabApp([
+            self._rec("財布", True),
+            self._rec("鍵", True, location="玄関 > 鍵置きトレイ"),
+            self._rec("イヤホン", False),
+        ])
+        app._render_history()
+        self.assertEqual(len(app.found_list_container.controls), 2)
+        self.assertEqual(len(app.lost_list_container.controls), 1)
+
+    def test_only_found_records_lost_tab_shows_empty_state(self):
+        app = self._TabApp([self._rec("財布", True)])
+        app._render_history()
+        self.assertEqual(len(app.found_list_container.controls), 1)
+        # 未解決側はカードではなく空状態表示が1件
+        self.assertEqual(len(app.lost_list_container.controls), 1)
+        self.assertIsNot(app.found_list_container.controls[0],
+                         app.lost_list_container.controls[0])
+
+    def test_no_records_both_tabs_empty_state(self):
+        app = self._TabApp([])
+        app._render_history()
+        self.assertEqual(len(app.found_list_container.controls), 1)
+        self.assertEqual(len(app.lost_list_container.controls), 1)
 
 
 

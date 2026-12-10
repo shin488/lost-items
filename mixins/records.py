@@ -568,8 +568,11 @@ class RecordsMixin:
 
     def _render_history(self):
         if not self.records:
-            self.history_container.controls = [
+            self.found_list_container.controls = [
                 make_empty_state("まだ記録がありません", "「記録」タブからなくし物を追加しましょう"),
+            ]
+            self.lost_list_container.controls = [
+                make_empty_state("まだ記録がありません", "見つからなかった場合は「まだ見つかっていない」で記録できます"),
             ]
             return
 
@@ -637,14 +640,22 @@ class RecordsMixin:
             else:
                 lost_cards.append(card)
 
-        children = []
-        if found_cards:
-            children.append(ft.Text("見つかったもの", size=16, weight=ft.FontWeight.BOLD, color=INK_TEAL))
-            children.extend(found_cards)
-        if lost_cards:
-            children.append(ft.Text("まだ見つかっていないもの", size=16, weight=ft.FontWeight.BOLD, color=INK_TEAL))
-            children.extend(lost_cards)
-        self.history_container.controls = children
+        self.found_list_container.controls = (
+            found_cards
+            if found_cards
+            else [make_empty_state(
+                "見つかったものの記録はまだありません",
+                "見つかったら「記録」タブで場所と一緒に記録しましょう",
+            )]
+        )
+        self.lost_list_container.controls = (
+            lost_cards
+            if lost_cards
+            else [make_empty_state(
+                "まだ見つかっていないものはありません",
+                "すべて見つかっています",
+            )]
+        )
 
     def _render_ranking(self):
         if not self.records:

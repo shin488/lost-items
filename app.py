@@ -100,7 +100,8 @@ class LostItemsApp(
         self.location_chips_container = ft.Column(spacing=4)
         self.results_container = ft.Column(spacing=6)
         self.simulation_container = ft.Column(spacing=4)
-        self.history_container = ft.Column(spacing=4)
+        self.found_list_container = ft.Column(spacing=4)
+        self.lost_list_container = ft.Column(spacing=4)
         self.ranking_container = ft.Column(spacing=8)
         self.analysis_container = ft.Column(spacing=8)
         self.analysis_progress = ft.ProgressBar(visible=False, color=ft.Colors.TEAL_600)
@@ -306,14 +307,16 @@ class LostItemsApp(
         record_view = self._wrap_tab_view([
             make_memo_header("見つけたらすぐに記録しましょう", "新しい記録"),
             record_form_card,
-            ft.Row([
-                ft.Text("記録履歴", size=16, weight=ft.FontWeight.BOLD, color=INK_TEAL),
-                ft.Row([
-                    ft.TextButton("エクスポート", on_click=self.show_export_dialog),
-                    ft.TextButton("インポート", on_click=self.show_import_dialog),
-                ]),
-            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True, run_spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            self.history_container,
+        ])
+
+        found_view = self._wrap_tab_view([
+            make_memo_header("なくしたもの＋見つかった場所", "見つかったもの一覧"),
+            self.found_list_container,
+        ])
+
+        lost_view = self._wrap_tab_view([
+            make_memo_header("見つけたら「解決」ボタンで記録しましょう", "まだ見つかっていないもの一覧"),
+            self.lost_list_container,
         ])
 
         floorplan_settings_card = make_card(
@@ -376,6 +379,8 @@ class LostItemsApp(
                         tabs=[
                             ft.Tab(label="探す"),
                             ft.Tab(label="記録"),
+                            ft.Tab(label="見つかったもの"),
+                            ft.Tab(label="まだ見つかっていないもの"),
                             ft.Tab(label="間取り"),
                             ft.Tab(label="ランキング"),
                             ft.Tab(label="分析"),
@@ -388,15 +393,15 @@ class LostItemsApp(
                     border=ft.Border.only(bottom=ft.BorderSide(1, RULE_COLOR)),
                 ),
                 ft.TabBarView(
-                    controls=[search_view, record_view, floorplan_view, ranking_view, analysis_view],
+                    controls=[search_view, record_view, found_view, lost_view, floorplan_view, ranking_view, analysis_view],
                     expand=True,
                 ),
             ], expand=True, spacing=0),
-            length=5,
+            length=7,
             selected_index=0,
             expand=True,
             on_change=lambda e: self.refresh_analysis()
-            if e.control.selected_index == 4 else None,
+            if e.control.selected_index == 6 else None,
         )
 
         page.appbar = ft.AppBar(

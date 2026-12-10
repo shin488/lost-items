@@ -64,5 +64,6 @@ class RefreshMixin:
         self.chips_container.update()
         self.results_container.update()
         self.simulation_container.update()
-        self.history_container.update()
+        self.found_list_container.update()
+        self.lost_list_container.update()
         self.ranking_container.update()
