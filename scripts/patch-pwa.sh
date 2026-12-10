@@ -27,4 +27,8 @@ sed -i '/<\/title>/a\
   <link rel="apple-touch-icon" sizes="120x120" href="icons/apple-touch-icon-192.png">\
   <link rel="apple-touch-icon" sizes="76x76" href="icons/apple-touch-icon-192.png">' "$BUILD_DIR/index.html"
 
+# 4. Self-hosted subset fonts (assets/fonts/*.woff2 -> assets/fonts/)
+mkdir -p "$BUILD_DIR/assets/fonts"
+cp assets/fonts/*.woff2 "$BUILD_DIR/assets/fonts/"
+
 echo "PWA patched successfully"
