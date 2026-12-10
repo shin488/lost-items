@@ -448,9 +448,13 @@ class LostItemsApp(
 
         member_view = self._wrap_tab_view([
             make_memo_header("家族メンバーの登録と記録への人物付け", "メンバー管理"),
-            sync_card,
             member_card,
             member_assign_card,
+        ])
+
+        sync_view = self._wrap_tab_view([
+            make_memo_header("家族の端末同士でデータを自動共有", "同期"),
+            sync_card,
         ])
 
         tabs = ft.Tabs(
@@ -465,6 +469,7 @@ class LostItemsApp(
                             ft.Tab(label="未解決"),
                             ft.Tab(label="間取り"),
                             ft.Tab(label="分析"),
+                            ft.Tab(label="同期"),
                         ],
                         scrollable=False,
                         tab_alignment=ft.TabAlignment.FILL,
@@ -479,11 +484,11 @@ class LostItemsApp(
                     border=ft.Border.only(bottom=ft.BorderSide(1, RULE_COLOR)),
                 ),
                 ft.TabBarView(
-                    controls=[search_view, record_view, member_view, found_view, lost_view, floorplan_view, analysis_view],
+                    controls=[search_view, record_view, member_view, found_view, lost_view, floorplan_view, analysis_view, sync_view],
                     expand=True,
                 ),
             ], expand=True, spacing=0),
-            length=7,
+            length=8,
             selected_index=0,
             expand=True,
             on_change=lambda e: self.refresh_analysis()

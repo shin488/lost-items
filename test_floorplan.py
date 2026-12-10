@@ -325,7 +325,7 @@ class MemberTabTest(unittest.TestCase):
 
     def test_tabbar_fill_configuration_constructs(self):
         # 全タブが画面幅に収まる設定（スクロールなし・均等幅）で構築できること
-        labels = ["探す", "記録", "メンバー", "見つかった", "未解決", "間取り", "分析"]
+        labels = ["探す", "記録", "メンバー", "見つかった", "未解決", "間取り", "分析", "同期"]
         bar = ft.TabBar(
             tabs=[ft.Tab(label=x) for x in labels],
             scrollable=False,
@@ -335,7 +335,7 @@ class MemberTabTest(unittest.TestCase):
             label_padding=ft.Padding.symmetric(horizontal=2, vertical=0),
         )
         self.assertFalse(bar.scrollable)
-        self.assertEqual(len(bar.tabs), 7)
+        self.assertEqual(len(bar.tabs), 8)
         # 選択中のタブ文字は少し強調（太字）
         self.assertEqual(bar.label_text_style.weight, ft.FontWeight.BOLD)
 
