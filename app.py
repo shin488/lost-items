@@ -256,6 +256,16 @@ class LostItemsApp(
             ft.Row([
                 ft.TextField(ref=self.location_ref, label="見つかった場所", hint_text="例: ソファの隙間", expand=True),
             ]),
+            ft.Row([
+                ft.Dropdown(
+                    ref=self.found_by_ref,
+                    label="見つけた人",
+                    options=([ft.dropdown.Option("", "指定しない")]
+                             + [ft.dropdown.Option(m) for m in self.members]),
+                    value="",
+                    expand=True,
+                ),
+            ]),
             ft.Column([
                 self.location_chips_container,
                 ft.Row([
@@ -294,15 +304,7 @@ class LostItemsApp(
                         value="",
                         expand=True,
                     ),
-                    ft.Dropdown(
-                        ref=self.found_by_ref,
-                        label="見つけた人",
-                        options=([ft.dropdown.Option("", "指定しない")]
-                                 + [ft.dropdown.Option(m) for m in self.members]),
-                        value="",
-                        expand=True,
-                    ),
-                ], spacing=8),
+                ]),
                 ft.Row([
                     ft.TextField(
                         ref=self.date_ref,
