@@ -107,7 +107,17 @@ class FloorplanMixin:
             selected = (self.furn_placing == name)
             chip.bgcolor = ft.Colors.TEAL_100 if selected else ft.Colors.AMBER_100
             chip.border = ft.Border.all(1, ft.Colors.TEAL_700 if selected else ft.Colors.AMBER_200)
-            chip.update()
+            self._safe_update(chip)
+
+    def register_furniture_name(self, name):
+        """新しく入力された家具名を家具パレットに追加する。既にあれば何もしない。"""
+        name = (name or "").strip()
+        if not name:
+            return False
+        if name in getattr(self, "furniture_palette_names", []):
+            return False
+        self._set_palette(self.furniture_palette_names + [name])
+        return True
 
     def on_floorplan_cell_click(self, e, r, c):
         # 「✕」タップからの同じセルへのクリックは、削除済みなので無視する
@@ -371,7 +381,7 @@ class FloorplanMixin:
             furn_input = ft.TextField(label="家具名", hint_text="例: ソファ, 机, 本棚", width=250)
 
             def confirm(ev2):
-                name = furn_input.value.strip()
+                name = (furn_input.value or "").strip()
                 if not name:
                     ev2.page.show_snack_bar(ft.SnackBar(content=ft.Text("家具名を入力してください")))
                     return
@@ -386,9 +396,13 @@ class FloorplanMixin:
                     cell = self.floorplan["cells"][-1]
                 cell.setdefault("furniture", []).append({"name": name, "spots": []})
                 storage.save_floorplan(self.floorplan)
+                added_to_palette = self.register_furniture_name(name)
                 sub_dlg.open = False
                 sub_dlg.update()
                 rebuild_furniture_ui()
+                if added_to_palette:
+                    self.page.show_snack_bar(ft.SnackBar(
+                        content=ft.Text(f"「{name}」を家具パレットにも追加しました")))
             sub_dlg = ft.AlertDialog(
                 modal=True, title=ft.Text("家具を追加"),
                 content=furn_input,

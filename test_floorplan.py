@@ -113,6 +113,16 @@ class FloorplanPhase1Test(unittest.TestCase):
         self.app._set_palette([])
         self.assertTrue(self.app.furniture_palette_names)
 
+    def test_register_furniture_name_adds_to_palette(self):
+        added = self.app.register_furniture_name(" 加湿器 ")
+        self.assertTrue(added)
+        self.assertIn("加湿器", self.app.furniture_palette_names)
+        # 既存の名前は重複追加しない
+        self.assertFalse(self.app.register_furniture_name("加湿器"))
+        self.assertEqual(self.app.furniture_palette_names.count("加湿器"), 1)
+        # 空文字は無視
+        self.assertFalse(self.app.register_furniture_name("   "))
+
 
 if __name__ == "__main__":
     unittest.main()
