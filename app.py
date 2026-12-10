@@ -470,7 +470,18 @@ class LostItemsApp(
         )
 
         page.appbar = ft.AppBar(
-            title=ft.Row([ft.Text("なくしもの探知機", font_family=HAND_FONT, size=19)], tight=True),
+            title=ft.Row([
+                ft.Container(
+                    content=ft.Row([
+                        ft.Icon(ft.Icons.SEARCH_ROUNDED, size=19, color=INK_TEAL),
+                        ft.Text("なくしもの探知機", font_family=HAND_FONT, size=24, color=INK_TEAL),
+                    ], spacing=4, tight=True),
+                    padding=ft.Padding.symmetric(horizontal=12, vertical=4),
+                    bgcolor=ft.Colors.with_opacity(0.92, "#f2d492"),
+                    border_radius=8,
+                    rotate=ft.Rotate(angle=-0.015),
+                ),
+            ], tight=True),
             bgcolor=INK_TEAL,
             color="#fdfaf3",
             center_title=True,
