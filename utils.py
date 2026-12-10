@@ -8,15 +8,6 @@ def fuzzy_match(query: str, text: str) -> bool:
     return bool(q) and (q in t)
 
 
-def parse_weekday(d: str):
-    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%d", "%Y/%m/%d", "%m-%d", "%m/%d"):
-        try:
-            return datetime.strptime(d, fmt).weekday()
-        except ValueError:
-            pass
-    return None
-
-
 def parse_dt(s):
     for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%d"):
         try:
