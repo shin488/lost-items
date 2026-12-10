@@ -4,7 +4,7 @@ import calendar
 
 import flet as ft
 from constants import WEEKDAYS_JP
-from ui_components import make_bar
+from ui_components import make_bar, make_card, make_empty_state
 
 
 class AnalysisMixin:
@@ -20,13 +20,7 @@ class AnalysisMixin:
     def _build_analysis_sections(self, records):
         if not records:
             return [
-                ft.Container(
-                    ft.Column([
-                        ft.Text("まだデータがありません", color=ft.Colors.TEAL_700),
-                        ft.Text("記録が増えると分析が表示されます", size=12, color=ft.Colors.GREY_500, italic=True),
-                    ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=4),
-                    padding=20, alignment=ft.Alignment.CENTER,
-                ),
+                make_empty_state("まだデータがありません", "記録が増えると分析が表示されます"),
             ]
 
         sections = []
@@ -50,21 +44,35 @@ class AnalysisMixin:
                     expand=True, text_align=ft.TextAlign.CENTER),
             ft.TextButton(">", on_click=lambda e: self._navigate_cal(1)),
         ], alignment=ft.MainAxisAlignment.CENTER)
-        sections.append(cal_header)
-
         cal_grid = ft.Column(spacing=2)
         month_cal = calendar.monthcalendar(self.cal_year, self.cal_month)
         day_names = [w.replace("曜日", "") for w in WEEKDAYS_JP]
         cal_grid.controls.append(
             ft.Row(
-                [ft.Container(ft.Text(d, size=11, color=ft.Colors.GREY_600, text_align=ft.TextAlign.CENTER),
-                              width=42, height=24) for d in day_names],
-                spacing=2, alignment=ft.MainAxisAlignment.CENTER,
+                [
+                    ft.Container(
+                        ft.Text(
+                            d,
+                            size=11,
+                            weight=ft.FontWeight.W_600 if idx >= 5 else ft.FontWeight.NORMAL,
+                            color=(
+                                ft.Colors.BLUE_700 if idx == 5
+                                else (ft.Colors.RED_600 if idx == 6 else ft.Colors.GREY_600)
+                            ),
+                            text_align=ft.TextAlign.CENTER,
+                        ),
+                        width=42,
+                        height=24,
+                    )
+                    for idx, d in enumerate(day_names)
+                ],
+                spacing=2,
+                alignment=ft.MainAxisAlignment.CENTER,
             )
         )
         for week in month_cal:
             week_row = []
-            for day in week:
+            for idx, day in enumerate(week):
                 if day == 0:
                     week_row.append(ft.Container(width=42, height=42))
                 else:
@@ -75,8 +83,13 @@ class AnalysisMixin:
                     bg = ft.Colors.AMBER_100 if is_today else (
                         ft.Colors.AMBER_50 if cnt > 0 else ft.Colors.GREY_100)
                     border = ft.Border.all(2, ft.Colors.TEAL_600) if is_today else None
+                    day_color = (
+                        ft.Colors.BLUE_700 if idx == 5
+                        else (ft.Colors.RED_600 if idx == 6 else "#1a1a2e")
+                    )
                     day_text = ft.Text(
                         str(day), size=13,
+                        color=day_color,
                         weight=ft.FontWeight.BOLD if cnt > 0 else ft.FontWeight.NORMAL,
                     )
                     badge = None
@@ -100,7 +113,7 @@ class AnalysisMixin:
                     )
                     week_row.append(container)
             cal_grid.controls.append(ft.Row(week_row, spacing=2, alignment=ft.MainAxisAlignment.CENTER))
-        sections.append(cal_grid)
+        sections.append(make_card(ft.Column([cal_header, cal_grid], spacing=8), padding=14))
 
         sections.append(ft.Divider(height=16))
         sections.append(ft.Text("解決状況分析", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.TEAL_800))

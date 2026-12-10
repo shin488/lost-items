@@ -4,7 +4,7 @@ import uuid
 
 import flet as ft
 import storage
-from ui_components import make_tappable_btn
+from ui_components import make_tappable_btn, make_empty_state
 
 
 class RecordsMixin:
@@ -367,13 +367,7 @@ class RecordsMixin:
     def _render_history(self):
         if not self.records:
             self.history_container.controls = [
-                ft.Container(
-                    ft.Column([
-                        ft.Text("まだ記録がありません", color=ft.Colors.TEAL_700),
-                        ft.Text("「記録」タブからなくし物を追加しましょう", size=12, color=ft.Colors.GREY_500, italic=True),
-                    ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=4),
-                    padding=20, alignment=ft.Alignment.CENTER,
-                ),
+                make_empty_state("まだ記録がありません", "「記録」タブからなくし物を追加しましょう"),
             ]
             return
 
@@ -422,23 +416,17 @@ class RecordsMixin:
 
         children = []
         if found_cards:
-            children.append(ft.Text("見つかったもの", size=16, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#0d5563"))
+            children.append(ft.Text("見つかったもの", size=16, weight=ft.FontWeight.BOLD, color="#0d5563"))
             children.extend(found_cards)
         if lost_cards:
-            children.append(ft.Text("まだ見つかっていないもの", size=16, weight=ft.FontWeight.BOLD, font_family="Playfair Display", color="#0d5563"))
+            children.append(ft.Text("まだ見つかっていないもの", size=16, weight=ft.FontWeight.BOLD, color="#0d5563"))
             children.extend(lost_cards)
         self.history_container.controls = children
 
     def _render_ranking(self):
         if not self.records:
             self.ranking_container.controls = [
-                ft.Container(
-                    ft.Column([
-                        ft.Text("まだデータがありません", color=ft.Colors.TEAL_700),
-                        ft.Text("記録が増えるとランキングが表示されます", size=12, color=ft.Colors.GREY_500, italic=True),
-                    ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=4),
-                    padding=20, alignment=ft.Alignment.CENTER,
-                ),
+                make_empty_state("まだデータがありません", "記録が増えるとランキングが表示されます"),
             ]
             return
 
@@ -446,7 +434,7 @@ class RecordsMixin:
         name_counts = Counter(r.get("name", "") for r in self.records if r.get("name", "")).most_common()
         total = len(self.records)
         rc = [
-            ft.Text("よくなくした物ランキング", size=18, weight=ft.FontWeight.BOLD, color="#0d5563", font_family="Playfair Display"),
+            ft.Text("よくなくした物ランキング", size=18, weight=ft.FontWeight.BOLD, color="#0d5563"),
             ft.Text(f"全 {total} 件の記録", size=12, color=ft.Colors.GREY_600, italic=True),
             ft.Divider(height=8),
         ]

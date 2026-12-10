@@ -126,15 +126,15 @@ class SearchMixin:
                             ft.FontWeight.BOLD if is_top else ft.FontWeight.W_500), expand=True),
                         ft.Text(f"{pct:.0f}%", size=12, weight=ft.FontWeight.BOLD, color=color),
                     ]),
-                    make_bar(pct, ft.Colors.TEAL_400 if is_top else ft.Colors.ORANGE_100),
+                    make_bar(pct, ft.Colors.TEAL_500 if is_top else ft.Colors.TEAL_200),
                     ft.Text(contrib_text, size=10, color=ft.Colors.GREY_500, italic=True)
                     if contrib_text else ft.Container(),
-                ], spacing=2),
-                padding=6,
-                bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.AMBER_50) if is_top
-                else ft.Colors.with_opacity(0.8, ft.Colors.WHITE),
-                border=ft.Border.all(1, ft.Colors.TEAL_300 if is_top else ft.Colors.AMBER_100),
-                border_radius=6,
+                ], spacing=4),
+                padding=10,
+                bgcolor=ft.Colors.with_opacity(0.96, "#eef8f7") if is_top
+                else ft.Colors.with_opacity(0.92, ft.Colors.WHITE),
+                border=ft.Border.all(1, ft.Colors.TEAL_400 if is_top else ft.Colors.TEAL_100),
+                border_radius=10,
             )
             rc.append(card)
         self.results_container.controls = rc
