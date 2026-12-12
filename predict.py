@@ -145,6 +145,35 @@ def build_name_to_category(records):
     return name_to_cat
 
 
+def _cat_parts(path):
+    return [s.strip() for s in (path or "").split(" > ") if s.strip()]
+
+
+def category_in_filter(record_cat, filter_cat):
+    """階層カテゴリの絞り込み: 自分自身・子孫・祖先カテゴリの記録をマッチさせる。"""
+    if not filter_cat:
+        return True
+    rp = _cat_parts(record_cat)
+    fp = _cat_parts(filter_cat)
+    if not rp or not fp:
+        return False
+    n = min(len(rp), len(fp))
+    return rp[:n] == fp[:n]
+
+
+def _category_related(a, b):
+    """予測の同カテゴリ判定: 同一・祖先子孫、または大＞中まで一致する兄弟を関連とする。"""
+    pa, pb = _cat_parts(a), _cat_parts(b)
+    if not pa or not pb:
+        return False
+    if pa == pb:
+        return True
+    n = min(len(pa), len(pb))
+    if pa[:n] == pb[:n]:
+        return True
+    return len(pa) >= 2 and len(pb) >= 2 and pa[:2] == pb[:2]
+
+
 def build_item_loc_graph(records_slice, weighted=False, now=None, person=None):
     """アイテム⇄場所グラフ。weighted=True のとき直近性・人別で重み付けする。"""
     item_to_loc = defaultdict(Counter)
@@ -301,7 +330,7 @@ def unified_predict(query_name, records, search_cat, fallback=None, floorplan=No
 
     now = datetime.now()
     person = (person or "").strip() or None
-    pool = records if not search_cat else [r for r in records if r.get("category", "") == search_cat]
+    pool = records if not search_cat else [r for r in records if category_in_filter(r.get("category", ""), search_cat)]
     item_to_loc, loc_to_item = build_item_loc_graph(pool, weighted=True, now=now, person=person)
     loc_sim = build_loc_sim_graph(pool)
 
@@ -328,7 +357,7 @@ def unified_predict(query_name, records, search_cat, fallback=None, floorplan=No
             if sc > best_score:
                 best_name, best_score, q_cat = n, sc, c
         if q_cat:
-            seeds_map = {n: 1.0 for n in item_to_loc if ntc.get(n) == q_cat}
+            seeds_map = {n: 1.0 for n in item_to_loc if _category_related(ntc.get(n, ""), q_cat)}
     seeds = list(seeds_map.keys())
     if not seeds:
         defaults = _default_tendencies()

@@ -7,7 +7,7 @@ class SearchMixin:
     def get_filtered(self):
         if not self.search_cat:
             return self.records
-        return [r for r in self.records if r.get("category", "") == self.search_cat]
+        return [r for r in self.records if predict.category_in_filter(r.get("category", ""), self.search_cat)]
 
     def search_from_history(self, name):
         self.search_val = name

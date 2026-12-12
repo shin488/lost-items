@@ -351,7 +351,7 @@ class AnalysisMixin:
                         "まだ記録がありません", size=12, color=INK_MUTED, italic=True))
                 else:
                     item_counts = Counter((r.get("name") or "").strip() for r in recs if (r.get("name") or "").strip())
-                    cat_counts = Counter((r.get("category") or "その他") for r in recs)
+                    cat_counts = Counter(((r.get("category") or "その他").split(" > ")[-1]) for r in recs)
                     loc_counts = Counter()
                     weekday_counts = Counter()
                     for r in recs:

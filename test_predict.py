@@ -10,6 +10,7 @@ from predict import (
     unified_predict,
     name_match_score,
     person_weight,
+    category_in_filter,
 )
 
 
@@ -220,6 +221,30 @@ class TestUnifiedPredictV2(unittest.TestCase):
         # 間取りを渡さなければ候補は増えない
         plain, _ = unified_predict("財布", records, None)
         self.assertNotIn("リビング > 本棚", [r[0] for r in plain])
+
+
+class TestCategoryHierarchy(unittest.TestCase):
+    def test_category_in_filter_prefix(self):
+        self.assertTrue(category_in_filter("持ち物 > 財布 > 長財布", "持ち物 > 財布"))
+        self.assertTrue(category_in_filter("持ち物 > 財布 > 長財布", "持ち物"))
+        self.assertTrue(category_in_filter("持ち物 > 財布", "持ち物 > 財布 > 長財布"))
+        self.assertTrue(category_in_filter("財布", "財布"))
+        self.assertTrue(category_in_filter("財布", ""))
+        self.assertFalse(category_in_filter("持ち物 > 鍵", "持ち物 > 財布"))
+
+    def test_related_category_seeds(self):
+        records = [
+            make_record("財布", "", "持ち物 > 財布 > 長財布"),
+            make_record("小銭入れ", "机の上", "持ち物 > 財布 > 小銭入れ"),
+            make_record("カードケース", "引き出し", "持ち物 > 財布"),
+            make_record("鍵", "玄関", "持ち物 > 鍵"),
+        ]
+        results, ctx = unified_predict("財布", records, None)
+        locs = [r[0] for r in results]
+        self.assertIn("机の上", locs)
+        self.assertIn("引き出し", locs)
+        self.assertNotIn("玄関", locs)
+        self.assertIn("同カテゴリ", ctx)
 
 
 class TestPersonPredict(unittest.TestCase):

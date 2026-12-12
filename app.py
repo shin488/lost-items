@@ -26,6 +26,8 @@ from ui_components import (
     ACCENT_LILAC,
     ACCENT_ROSE,
     HAND_FONT,
+    category_options,
+    migrate_record_category_paths,
     make_dashed_rule,
 )
 
@@ -91,6 +93,8 @@ class LostItemsApp(
             storage.save_records(page, self.records)
 
         self.categories = storage.load_categories()
+        if migrate_record_category_paths(self.records, self.categories):
+            storage.save_records(page, self.records)
         self.members = storage.load_members()
         self.floorplan = storage.load_floorplan()
         self.floorplan.setdefault("name", "マイ間取り")
@@ -231,8 +235,7 @@ class LostItemsApp(
         search_dropdown = ft.Dropdown(
             ref=self.search_dropdown_ref,
             label="カテゴリで絞り込み",
-            options=([ft.dropdown.Option("", "すべて")]
-                     + [ft.dropdown.Option(c) for c in self.categories]),
+            options=category_options(self.categories, "すべて"),
             expand=True,
             on_select=self.on_search_cat_change,
         )
@@ -294,8 +297,7 @@ class LostItemsApp(
                     ft.Dropdown(
                         ref=self.category_ref,
                         label="カテゴリ",
-                        options=([ft.dropdown.Option("", "選択してください")]
-                                 + [ft.dropdown.Option(c) for c in self.categories]),
+                        options=category_options(self.categories, "選択してください"),
                         expand=True,
                     ),
                     ft.TextButton("カテゴリ管理", on_click=self.show_category_dialog),

@@ -172,6 +172,24 @@ class SyncInfraTest(unittest.TestCase):
         app._schedule_prefs_set("some_key", "{}")
         app._schedule_prefs_load()
 
+    def test_category_tree_default_and_migration(self):
+        from ui_components import flatten_categories, migrate_record_category_paths
+
+        tree = storage.load_categories()
+        paths = [p for p, _d, _n in flatten_categories(tree)]
+        self.assertIn("持ち物 > 財布 > 長財布", paths)
+        self.assertIn("その他 > その他", paths)
+        migrated = storage.migrate_category_tree(["財布", "独自カテゴリ"])
+        mpaths = [p for p, _d, _n in flatten_categories(migrated)]
+        self.assertIn("持ち物 > 財布", mpaths)
+        self.assertIn("独自カテゴリ", mpaths)
+        records = [{"category": "財布"}, {"category": "独自カテゴリ"}, {"category": "持ち物 > 鍵"}]
+        changed = migrate_record_category_paths(records, tree)
+        self.assertTrue(changed)
+        self.assertEqual(records[0]["category"], "持ち物 > 財布")
+        self.assertEqual(records[1]["category"], "独自カテゴリ")
+        self.assertEqual(records[2]["category"], "持ち物 > 鍵")
+
     def test_http_post_async_fires_callback_with_event_arg(self):
         # JS の XHR コールバック（イベント引数付き）が呼ばれ、プロキシ参照が保持・解放されること
         import sys

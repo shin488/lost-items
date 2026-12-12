@@ -7,7 +7,7 @@ SharedPreferences（非同期）経由で行う。
 """
 
 from constants import (
-    DEFAULT_CATEGORIES,
+    DEFAULT_CATEGORY_TREE,
     DEFAULT_MEMBERS,
     FLOORPLAN_FURNITURE_PALETTE,
 )
@@ -25,7 +25,35 @@ def _default_sync_config():
 
 
 def load_categories():
-    return DEFAULT_CATEGORIES[:]
+    return migrate_category_tree(DEFAULT_CATEGORY_TREE)
+
+
+def migrate_category_tree(raw):
+    """旧フラット一覧（文字列リスト）や混在形式をツリー形式に正規化する。"""
+    import copy as _copy
+
+    if isinstance(raw, list) and raw and all(isinstance(x, dict) for x in raw):
+        return _copy.deepcopy(raw)
+    tree = _copy.deepcopy(DEFAULT_CATEGORY_TREE)
+    known = set()
+
+    def _collect(nodes):
+        for n in nodes or []:
+            if isinstance(n, dict):
+                if n.get("name"):
+                    known.add(n["name"])
+                _collect(n.get("children") or [])
+
+    _collect(tree)
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, str) and item and item not in known:
+                tree.append({"name": item, "children": []})
+                known.add(item)
+            elif isinstance(item, dict) and item.get("name") and item["name"] not in known:
+                tree.append({"name": item["name"], "children": item.get("children") or []})
+                known.add(item["name"])
+    return tree
 
 
 def save_categories(cats):

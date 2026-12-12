@@ -11,6 +11,33 @@ FLOORPLAN_KEY = "lost_items_floorplan_v1"
 FURNITURE_PALETTE_KEY = "lost_items_furniture_palette_v1"
 MAX_GRID = 30
 DEFAULT_CATEGORIES = ["財布", "鍵", "スマホ", "イヤホン", "傘", "本", "文房具", "衣類", "カバン", "その他"]
+# 大＞中＞小 の3段階ツリー（旧フラット一覧からの移行先）
+DEFAULT_CATEGORY_TREE = [
+    {"name": "持ち物", "children": [
+        {"name": "財布", "children": [
+            {"name": "長財布", "children": []},
+            {"name": "小銭入れ", "children": []},
+        ]},
+        {"name": "鍵", "children": [
+            {"name": "家の鍵", "children": []},
+            {"name": "車の鍵", "children": []},
+        ]},
+        {"name": "スマホ", "children": [
+            {"name": "充電器", "children": []},
+            {"name": "イヤホン", "children": []},
+        ]},
+        {"name": "カバン", "children": []},
+    ]},
+    {"name": "日用品", "children": [
+        {"name": "傘", "children": []},
+        {"name": "本", "children": []},
+        {"name": "文房具", "children": []},
+        {"name": "衣類", "children": []},
+    ]},
+    {"name": "その他", "children": [
+        {"name": "その他", "children": []},
+    ]},
+]
 DEFAULT_MEMBERS = []  # メンバー管理ダイアログで登録する（空でも自由入力なしで「指定しない」が使える）
 FLOORPLAN_FURNITURE_PALETTE = ["ソファ", "テーブル", "デスク", "本棚", "ベッド", "椅子", "テレビ", "ラグ", "クローゼット", "収納", "机", "コンロ", "冷蔵庫", "流し場"]
 ROOM_NAME_PRESETS = [

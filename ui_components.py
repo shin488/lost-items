@@ -62,6 +62,85 @@ if not hasattr(ft.Page, "show_snack_bar"):
 
     ft.Page.show_snack_bar = _page_show_snack_bar
 
+def flatten_categories(tree):
+    """ツリーを (パス, 深度, 名前) の一覧にする。パスは「大 > 中 > 小」形式。"""
+    out = []
+
+    def walk(nodes, prefix, depth):
+        for n in nodes or []:
+            if isinstance(n, str):
+                name, children = n, []
+            elif isinstance(n, dict):
+                name = n.get("name") or ""
+                children = n.get("children") or []
+            else:
+                continue
+            if not name:
+                continue
+            path = f"{prefix} > {name}" if prefix else name
+            out.append((path, depth, name))
+            walk(children, path, depth + 1)
+
+    walk(tree, "", 0)
+    return out
+
+
+def category_options(tree, empty_label):
+    """ドロップダウン用選択肢（キーはフルパス、表示は深度インデント＋名前）。"""
+    opts = [ft.dropdown.Option("", empty_label)]
+    for path, depth, name in flatten_categories(tree):
+        opts.append(ft.dropdown.Option(path, "　" * depth + name))
+    return opts
+
+
+def find_category_node(tree, path):
+    parts = [p.strip() for p in (path or "").split(" > ") if p.strip()]
+    nodes = tree or []
+    node = None
+    for part in parts:
+        node = next(
+            (n for n in nodes if isinstance(n, dict) and n.get("name") == part), None
+        )
+        if node is None:
+            return None
+        nodes = node.get("children") or []
+    return node
+
+
+def remove_category_node(tree, path):
+    parts = [p.strip() for p in (path or "").split(" > ") if p.strip()]
+    if not parts:
+        return False
+    nodes = tree or []
+    for part in parts[:-1]:
+        node = next(
+            (n for n in nodes if isinstance(n, dict) and n.get("name") == part), None
+        )
+        if node is None:
+            return False
+        nodes = node.setdefault("children", [])
+    before = len(nodes)
+    nodes[:] = [
+        n for n in nodes
+        if not (isinstance(n, dict) and n.get("name") == parts[-1])
+    ]
+    return len(nodes) < before
+
+
+def migrate_record_category_paths(records, tree):
+    """旧フラットなカテゴリ名をツリー内のフルパスへ変換する（件数ではなく有無を返す）。"""
+    name_to_path = {}
+    for path, _depth, name in flatten_categories(tree):
+        name_to_path.setdefault(name, path)
+    changed = False
+    for r in records or []:
+        cat = (r.get("category") or "").strip()
+        if cat and " > " not in cat and cat in name_to_path and name_to_path[cat] != cat:
+            r["category"] = name_to_path[cat]
+            changed = True
+    return changed
+
+
 STICKY_THEMES = [
     (ACCENT_MUSTARD, "#fef9e7"),
     (ACCENT_SAGE, "#eef6ec"),

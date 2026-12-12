@@ -1,4 +1,5 @@
 from collections import Counter
+import copy
 from datetime import datetime
 import json
 import uuid
@@ -25,6 +26,10 @@ from ui_components import (
     HAND_FONT,
     make_section_heading,
     dialog_width,
+    category_options,
+    flatten_categories,
+    find_category_node,
+    remove_category_node,
 )
 
 
@@ -188,7 +193,10 @@ class RecordsMixin:
             suffix=ft.TextButton("日付選択",
                                  on_click=lambda _: self._open_edit_date_picker(edit_lost_date)),
         )
-        edit_cat_opts = [ft.dropdown.Option(c) for c in self.categories]
+        edit_cat_opts = category_options(self.categories, "選択してください")
+        _cur_cat = r.get("category", "その他") or "その他"
+        if _cur_cat not in {o.key for o in edit_cat_opts}:
+            edit_cat_opts.append(ft.dropdown.Option(_cur_cat))
         edit_category = ft.Dropdown(
             label="カテゴリ", value=r.get("category", "その他"),
             options=edit_cat_opts, width=300,
@@ -218,7 +226,7 @@ class RecordsMixin:
                 e.page.show_snack_bar(ft.SnackBar(content=ft.Text("名前を入力してください")))
                 return
             self.records[idx2]["name"] = new_name
-            self.records[idx2]["category"] = edit_category.value
+            self.records[idx2]["category"] = edit_category.value or "その他"
             self.records[idx2]["location"] = edit_location.value.strip()
             new_parts = edit_location.value.strip().split(" > ")
             self.records[idx2]["location_parts"] = {}
@@ -331,11 +339,11 @@ class RecordsMixin:
         self.page.show_dialog(dlg)
 
     def rebuild_category_dropdowns(self):
-        opts = [ft.dropdown.Option("", "すべて")] + [ft.dropdown.Option(c) for c in self.categories]
+        opts = category_options(self.categories, "すべて")
         if self.search_dropdown_ref.current:
             self.search_dropdown_ref.current.options = opts
             self.search_dropdown_ref.current.update()
-        cat_opts = [ft.dropdown.Option("", "選択してください")] + [ft.dropdown.Option(c) for c in self.categories]
+        cat_opts = category_options(self.categories, "選択してください")
         if self.category_ref.current:
             self.category_ref.current.options = cat_opts
             self.category_ref.current.update()
@@ -365,68 +373,147 @@ class RecordsMixin:
                 ref.current.update()
 
     def show_category_dialog(self, e):
-        cats = self.categories[:]
-        cat_input = ft.TextField(label="新しいカテゴリ名", hint_text="例: 充電器", expand=True)
+        tree = copy.deepcopy(self.categories)
+        kind_dd = ft.Dropdown(
+            label="種類",
+            options=[
+                ft.dropdown.Option("大", "大分類"),
+                ft.dropdown.Option("中", "中分類"),
+                ft.dropdown.Option("小", "小分類"),
+            ],
+            value="大",
+            width=120,
+            on_select=lambda ev: refresh_parent_options(),
+        )
+        parent_dd = ft.Dropdown(
+            label="親カテゴリ",
+            options=[ft.dropdown.Option("", "（なし）")],
+            width=210,
+            disabled=True,
+        )
+        name_input = ft.TextField(label="新しいカテゴリ名", hint_text="例: 長財布", width=200)
         cat_list = ft.Column(spacing=4)
 
+        def _safe_update(control):
+            try:
+                if getattr(control, "page", None):
+                    control.update()
+            except Exception:
+                pass
+
+        def refresh_parent_options():
+            kind = kind_dd.value or "大"
+            flat = flatten_categories(tree)
+            if kind == "大":
+                opts = [ft.dropdown.Option("", "（なし）")]
+                parent_dd.disabled = True
+            elif kind == "中":
+                opts = [ft.dropdown.Option("", "（なし）")] + [
+                    ft.dropdown.Option(p, p) for p, d, _n in flat if d == 0
+                ]
+                parent_dd.disabled = False
+            else:
+                opts = [ft.dropdown.Option("", "（なし）")] + [
+                    ft.dropdown.Option(p, p) for p, d, _n in flat if d <= 1
+                ]
+                parent_dd.disabled = False
+            cur = parent_dd.value or ""
+            parent_dd.options = opts
+            parent_dd.value = cur if cur in {o.key for o in opts} else ""
+            _safe_update(parent_dd)
+
+        def _save_tree():
+            self.categories = copy.deepcopy(tree)
+            storage.save_categories(self.categories)
+            self.rebuild_category_dropdowns()
+
+        def delete_category(path):
+            if remove_category_node(tree, path):
+                _save_tree()
+                refresh_cat_ui()
+                refresh_parent_options()
+
         def refresh_cat_ui():
-            used = set(r.get("category", "") for r in self.records)
+            used_paths = [(r.get("category") or "") for r in self.records]
             rows = []
-            for i, c in enumerate(cats):
-                in_use = c in used
-                btn = ft.TextButton("削除",
-                    on_click=(lambda ev, idx=i: delete_category(idx)) if not in_use else None,
+            for path, depth, name in flatten_categories(tree):
+                in_use = any(
+                    c == path or c.startswith(path + " > ") for c in used_paths
+                )
+                node = find_category_node(tree, path)
+                has_children = bool(node and node.get("children"))
+                btn = ft.TextButton(
+                    "削除",
+                    on_click=(
+                        (lambda ev, p=path: delete_category(p))
+                        if not in_use and not has_children else None
+                    ),
                 )
                 rows.append(ft.Row([
-                    ft.Text(c, expand=True, size=14),
-                    ft.Text("使用中" if in_use else "", size=11, color=ft.Colors.GREY_500, italic=True),
+                    ft.Text(
+                        "　" * depth + name, expand=True, size=14,
+                        weight=ft.FontWeight.BOLD if depth == 0 else ft.FontWeight.NORMAL,
+                    ),
+                    ft.Text(
+                        "使用中" if in_use else ("子あり" if has_children else ""),
+                        size=11, color=ft.Colors.GREY_500, italic=True,
+                    ),
                     btn,
                 ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN))
             cat_list.controls = rows
-            cat_list.update()
-
-        def delete_category(idx):
-            cats.pop(idx)
-            self.categories = cats[:]
-            storage.save_categories(self.categories)
-            refresh_cat_ui()
-            self.rebuild_category_dropdowns()
+            _safe_update(cat_list)
 
         def add_category(ev):
-            name = cat_input.value.strip()
+            name = (name_input.value or "").strip()
             if not name:
                 ev.page.show_snack_bar(ft.SnackBar(content=ft.Text("カテゴリ名を入力してください")))
                 return
-            if name in cats:
-                ev.page.show_snack_bar(ft.SnackBar(content=ft.Text("既に存在するカテゴリです")))
+            kind = kind_dd.value or "大"
+            parent = (parent_dd.value or "").strip()
+            if kind == "大":
+                siblings = tree
+            else:
+                if not parent:
+                    ev.page.show_snack_bar(ft.SnackBar(content=ft.Text("親カテゴリを選んでください")))
+                    return
+                parent_node = find_category_node(tree, parent)
+                if parent_node is None:
+                    ev.page.show_snack_bar(ft.SnackBar(content=ft.Text("親カテゴリが見つかりません")))
+                    return
+                siblings = parent_node.setdefault("children", [])
+            if any(isinstance(x, dict) and x.get("name") == name for x in siblings):
+                ev.page.show_snack_bar(ft.SnackBar(content=ft.Text("同じ名前がすでに追加されています")))
                 return
-            cats.append(name)
-            self.categories = cats[:]
-            storage.save_categories(self.categories)
-            cat_input.value = ""
-            cat_input.update()
+            siblings.append({"name": name, "children": []})
+            _save_tree()
+            name_input.value = ""
+            _safe_update(name_input)
             refresh_cat_ui()
-            self.rebuild_category_dropdowns()
+            refresh_parent_options()
 
         def close_dlg(ev):
             dlg.open = False
-            dlg.update()
+            _safe_update(dlg)
 
+        refresh_parent_options()
         refresh_cat_ui()
         dlg = ft.AlertDialog(
             modal=True,
             title=ft.Text("カテゴリ管理"),
             content=ft.Column([
+                ft.Row([kind_dd, parent_dd], spacing=6, wrap=True, run_spacing=6),
                 ft.Row([
-                    cat_input,
+                    name_input,
                     ft.FilledButton("追加", on_click=add_category),
-                ], tight=True),
+                ], tight=True, spacing=6, wrap=True, run_spacing=6),
+                ft.Text("大＞中＞小 の3段階まで作れます。子カテゴリがあるもの・使用中のものは削除できません。",
+                        size=11, color=ft.Colors.GREY_600, italic=True),
                 ft.Divider(height=4),
                 cat_list,
-            ], tight=True, spacing=8, width=dialog_width(getattr(self, "page", None), 350)),
+            ], tight=True, spacing=8, width=dialog_width(getattr(self, "page", None), 360)),
             actions=[ft.TextButton("閉じる", on_click=close_dlg)],
         )
-        e.page.show_dialog(dlg)
+        self.page.show_dialog(dlg)
 
     def _goto_member_tab(self):
         tabs = getattr(self, "tabs", None)
@@ -528,7 +615,7 @@ class RecordsMixin:
             )
             sub = []
             if r.get("category"):
-                sub.append(f"[{r['category']}]")
+                sub.append(f"[{r['category'].split(' > ')[-1]}]")
             if r.get("lost_date"):
                 sub.append(str(r["lost_date"]))
             if (r.get("found_by") or "").strip():
@@ -564,7 +651,7 @@ class RecordsMixin:
             resolved = r.get("resolved", False)
             subtitle = f"{loc}  ({fd})"
             if cat:
-                subtitle = f"[{cat}] {subtitle}"
+                subtitle = f"[{cat.split(' > ')[-1]}] {subtitle}"
             person_bits = []
             if (r.get("lost_by") or "").strip():
                 person_bits.append(f"{r['lost_by'].strip()}がなくした")

@@ -20,7 +20,7 @@ from constants import (
     SYNC_CONFIG_KEY,
     SYNC_WORKER_URL,
 )
-from ui_components import HAND_FONT, dialog_width
+from ui_components import HAND_FONT, dialog_width, migrate_record_category_paths
 
 def _resolve_js_global():
     """ブラウザ/ワーカー共通のグローバル参照を得る（Workerには window が無い）。"""
@@ -216,7 +216,7 @@ class SyncMixin:
             try:
                 parsed_categories = json.loads(raw_categories)
                 if isinstance(parsed_categories, list) and parsed_categories:
-                    self.categories = [str(c) for c in parsed_categories]
+                    self.categories = storage.migrate_category_tree(parsed_categories)
                     changed = True
             except Exception:
                 pass
@@ -447,8 +447,8 @@ class SyncMixin:
         try:
             self.records = records
             self._deleted_ids = tomb
-            if settings_data.get("categories"):
-                self.categories = list(settings_data["categories"])
+            if settings_data.get("categories") is not None:
+                self.categories = storage.migrate_category_tree(settings_data.get("categories"))
             if settings_data.get("members") is not None:
                 self.members = list(settings_data.get("members") or [])
             if settings_data.get("floorplan"):
@@ -458,6 +458,7 @@ class SyncMixin:
                 self.floorplan.setdefault("cells", [])
             if settings_data.get("furniture_palette"):
                 self.furniture_palette_names = list(settings_data["furniture_palette"])
+            migrate_record_category_paths(self.records, getattr(self, "categories", []))
             storage.save_records(self.page, self.records)
             storage.save_deleted_ids(tomb, getattr(self, "page", None))
             self._schedule_prefs_set(DELETED_IDS_KEY, json.dumps(tomb, ensure_ascii=False))
