@@ -188,6 +188,47 @@ class FloorplanPhase1Test(unittest.TestCase):
         content_area.controls[3].controls[0].on_click(None)
         self.assertEqual(ref.current.value, "リビング > ソファ > クッションの下")
 
+    def test_room_link_merges_adjacent_cells(self):
+        app = self.app
+        app.floorplan["cells"] = [{"r": 0, "c": 0, "room": "リビング", "furniture": []}]
+        app._room_link_mode = True
+        app._room_link_source = None
+        app._handle_room_link_tap(0, 0)
+        self.assertEqual(app._room_link_source, (0, 0))
+        # 隣り合わないセルはつながらない
+        app._handle_room_link_tap(0, 2)
+        self.assertEqual(len(app.floorplan["cells"]), 1)
+        # 隣の空セルをつなげると広がる
+        app._handle_room_link_tap(0, 1)
+        cells = sorted(app.floorplan["cells"], key=lambda x: x["c"])
+        self.assertEqual(len(cells), 2)
+        self.assertTrue(cells[0].get("group"))
+        self.assertEqual(cells[0]["group"], cells[1]["group"])
+        self.assertEqual(cells[1]["room"], "リビング")
+        # 部屋名変更はグループ全体に効く
+        app._rename_room_group(cells[0], "居間")
+        self.assertTrue(all(x["room"] == "居間" for x in app.floorplan["cells"]))
+        # 1セルだけ外せる
+        self.assertTrue(app.unlink_room_cell(0, 1))
+        self.assertNotIn("group", app._find_cell(0, 1))
+        self.assertIn("group", app._find_cell(0, 0))
+
+    def test_selector_group_furniture(self):
+        self.app.floorplan = {
+            "name": "わが家", "rows": 2, "cols": 2, "cell_size": 80,
+            "cells": [
+                {"r": 0, "c": 0, "room": "リビング", "group": "g1", "furniture": []},
+                {"r": 0, "c": 1, "room": "リビング", "group": "g1",
+                 "furniture": [{"name": "ソファ", "spots": ["隙間"]}]},
+            ],
+        }
+        _, content_area, ref = self._open_selector()
+        self._grid_cell(content_area, 0, 0).on_click(None)
+        # グループ内の別セルにある家具も選べる
+        content_area.controls[3].controls[1].on_click(None)
+        content_area.controls[3].controls[0].on_click(None)
+        self.assertEqual(ref.current.value, "リビング > ソファ > 隙間")
+
     def test_selector_empty_floorplan_shows_guidance(self):
         self.app.floorplan = {
             "name": "空", "rows": 3, "cols": 3, "cell_size": 80, "cells": [],

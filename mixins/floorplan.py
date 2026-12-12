@@ -10,7 +10,7 @@ from constants import (
     FLOORPLAN_TEMPLATES,
     ROOM_NAME_PRESETS,
 )
-from ui_components import PAPER_BG, RULE_COLOR, INK_DARK, INK_TEAL, ACCENT_MUSTARD, USER_FONT, dialog_width
+from ui_components import PAPER_BG, RULE_COLOR, INK_DARK, INK_TEAL, ACCENT_CORAL, ACCENT_MUSTARD, USER_FONT, dialog_width
 
 _ROOM_PALETTE = [
     (("リビング", "居間"), ("#fef9e7", "#d9a441")),
@@ -95,12 +95,27 @@ class FloorplanMixin:
                     ]
                 if cell:
                     bg, accent = _room_note_colors(label)
+                    _grp = cell.get("group")
+
+                    def _same_group(rr, cc):
+                        if not _grp:
+                            return False
+                        nb = next(
+                            (x for x in self.floorplan.get("cells", [])
+                             if x.get("r") == rr and x.get("c") == cc),
+                            None,
+                        )
+                        return bool(nb and nb.get("group") == _grp)
+
+                    _none = ft.BorderSide(1, RULE_COLOR, style=ft.BorderStyle.NONE)
                     cell_border = ft.Border.only(
-                        left=ft.BorderSide(4, accent),
-                        top=ft.BorderSide(1, RULE_COLOR),
-                        right=ft.BorderSide(1, RULE_COLOR),
-                        bottom=ft.BorderSide(1, RULE_COLOR),
+                        left=_none if _same_group(r, c - 1) else ft.BorderSide(4, accent),
+                        top=_none if _same_group(r - 1, c) else ft.BorderSide(1, RULE_COLOR),
+                        right=_none if _same_group(r, c + 1) else ft.BorderSide(1, RULE_COLOR),
+                        bottom=_none if _same_group(r + 1, c) else ft.BorderSide(1, RULE_COLOR),
                     )
+                    if (r, c) == getattr(self, "_room_link_source", None):
+                        cell_border = ft.Border.all(3, ACCENT_CORAL)
                     cell_radius = ft.BorderRadius.only(top_left=2, bottom_left=2, top_right=6, bottom_right=6)
                 else:
                     bg = "#f7f1e3"
@@ -181,6 +196,9 @@ class FloorplanMixin:
         # 「✕」タップからの同じセルへのクリックは、削除済みなので無視する
         if time.time() - self._cell_tap_guard_ts < 0.5:
             return
+        if getattr(self, "_room_link_mode", False):
+            self._handle_room_link_tap(r, c)
+            return
         if self.furn_placing:
             name = self.furn_placing
             self.furn_placing = None
@@ -188,6 +206,124 @@ class FloorplanMixin:
             self._place_furniture(r, c, name)
             return
         self.edit_cell_dialog(r, c)
+
+    # ---- 部屋をつなげる（複数セルを1つの部屋として扱う）----
+    def _find_cell(self, r, c):
+        return next(
+            (x for x in self.floorplan.get("cells", []) if x.get("r") == r and x.get("c") == c),
+            None,
+        )
+
+    def _group_cells(self, cell):
+        if not cell:
+            return []
+        group = cell.get("group")
+        if not group:
+            return [cell]
+        return [x for x in self.floorplan.get("cells", []) if x.get("group") == group]
+
+    def _rename_room_group(self, cell, new_room):
+        for x in self._group_cells(cell):
+            x["room"] = new_room
+
+    def _link_snack(self, msg, ok=True):
+        try:
+            self.page.show_snack_bar(ft.SnackBar(
+                content=ft.Text(msg),
+                bgcolor=ft.Colors.TEAL_400 if ok else ft.Colors.RED_400,
+            ))
+        except Exception:
+            pass
+
+    def unlink_room_cell(self, r, c):
+        cell = self._find_cell(r, c)
+        if not cell or not cell.get("group"):
+            return False
+        self._snapshot_floorplan()
+        cell.pop("group", None)
+        storage.save_floorplan(self.floorplan)
+        self.build_floorplan_grid()
+        self._link_snack("このセルのつながりを解除しました")
+        return True
+
+    def toggle_room_link_mode(self, e=None):
+        self._room_link_mode = not getattr(self, "_room_link_mode", False)
+        self._room_link_source = None
+        if self._room_link_mode:
+            self.furn_placing = None
+            try:
+                self.update_furniture_palette()
+            except Exception:
+                pass
+            self._link_snack("広げたい部屋のセルをタップしてください")
+        button = getattr(self, "room_link_button", None)
+        if button is not None:
+            button.text = "つなげるモード中（タップで終了）" if self._room_link_mode else "部屋をつなげる"
+            button.style = (
+                ft.ButtonStyle(bgcolor=ACCENT_CORAL, color=ft.Colors.WHITE)
+                if self._room_link_mode else None
+            )
+            try:
+                button.update()
+            except Exception:
+                pass
+        self.build_floorplan_grid()
+
+    def _handle_room_link_tap(self, r, c):
+        cells = self.floorplan.setdefault("cells", [])
+        if self._room_link_source is None:
+            cell = self._find_cell(r, c)
+            if not cell or not (cell.get("room") or "").strip():
+                self._link_snack("先に部屋名を付けたセルをタップしてください", ok=False)
+                return
+            self._room_link_source = (r, c)
+            self.build_floorplan_grid()
+            self._link_snack(f"「{cell['room'].strip()}」を広げる先の隣のセルをタップしてください")
+            return
+        src_r, src_c = self._room_link_source
+        if (r, c) == (src_r, src_c):
+            self._room_link_source = None
+            self.build_floorplan_grid()
+            self._link_snack("つなげるのをやめました")
+            return
+        src = self._find_cell(src_r, src_c)
+        if not src:
+            self._room_link_source = None
+            self.build_floorplan_grid()
+            return
+        src_room = (src.get("room") or "").strip()
+        src_group = src.get("group")
+        group_cells = self._group_cells(src)
+        adjacent = any(
+            abs(r - x.get("r", 0)) + abs(c - x.get("c", 0)) == 1 for x in group_cells
+        )
+        if not adjacent:
+            self._link_snack("隣り合うセルしかつなげられません", ok=False)
+            return
+        target = self._find_cell(r, c)
+        if target is not None and src_group and target.get("group") == src_group:
+            self._link_snack("すでに同じ部屋です")
+            self._room_link_source = None
+            self.build_floorplan_grid()
+            return
+        self._snapshot_floorplan()
+        gid = src_group or f"g{int(time.time() * 1000)}"
+        src["group"] = gid
+        target_group = target.get("group") if target else None
+        if target_group and target_group != gid:
+            for x in cells:
+                if x.get("group") == target_group:
+                    x["group"] = gid
+                    x["room"] = src_room
+        if target is None:
+            cells.append({"r": r, "c": c, "room": src_room, "furniture": [], "group": gid})
+        else:
+            target["group"] = gid
+            target["room"] = src_room
+        self._room_link_source = None
+        storage.save_floorplan(self.floorplan)
+        self.build_floorplan_grid()
+        self._link_snack(f"「{src_room}」を広げました")
 
     # ---- Undo ----
     def _snapshot_floorplan(self):
@@ -256,6 +392,8 @@ class FloorplanMixin:
         """家具がなく、部屋名も未設定（または自動の「部屋」）のセルは削除して空白に戻す。"""
         if not cell or cell.get("furniture"):
             return
+        if cell.get("group"):
+            return
         if (cell.get("room") or "").strip() not in ("", "部屋"):
             return
         cells = self.floorplan.get("cells", [])
@@ -266,7 +404,7 @@ class FloorplanMixin:
         cells = self.floorplan.get("cells", [])
         kept = [
             x for x in cells
-            if x.get("furniture") or (x.get("room") or "").strip() not in ("", "部屋")
+            if x.get("furniture") or x.get("group") or (x.get("room") or "").strip() not in ("", "部屋")
         ]
         if len(kept) != len(cells):
             self.floorplan["cells"] = kept
@@ -508,7 +646,7 @@ class FloorplanMixin:
             self._snapshot_floorplan()
             cell = find_cell()
             if cell:
-                cell["room"] = room
+                self._rename_room_group(cell, room)
             else:
                 self.floorplan["cells"].append({"r": r, "c": c, "room": room, "furniture": []})
             storage.save_floorplan(self.floorplan)
@@ -528,6 +666,20 @@ class FloorplanMixin:
             self.build_floorplan_grid()
 
         rebuild_furniture_ui()
+        dlg_actions = [
+            ft.FilledButton("保存", on_click=save_cell),
+            ft.TextButton("キャンセル", on_click=lambda e: setattr(dlg, 'open', False) or dlg.update()),
+        ]
+        if existing and existing.get("group"):
+            def unlink_ev(ev):
+                if self.unlink_room_cell(r, c):
+                    dlg.open = False
+                    try:
+                        dlg.update()
+                    except Exception:
+                        pass
+
+            dlg_actions.insert(0, ft.TextButton("つながりを解除", on_click=unlink_ev))
         dlg = ft.AlertDialog(
             modal=True,
             title=ft.Text(
@@ -544,10 +696,7 @@ class FloorplanMixin:
                 ]),
                 furniture_list,
             ], tight=True, spacing=8, width=dialog_width(getattr(self, "page", None), 350), scroll=ft.ScrollMode.AUTO),
-            actions=[
-                ft.FilledButton("保存", on_click=save_cell),
-                ft.TextButton("キャンセル", on_click=lambda e: setattr(dlg, 'open', False) or dlg.update()),
-            ],
+            actions=dlg_actions,
         )
         self.page.show_dialog(dlg)
 
@@ -864,7 +1013,17 @@ class FloorplanMixin:
                 set_location(f"({rr+1},{cc+1})")
                 return
             room = room_of(cell)
-            furn = furniture_names(cell)
+            furn_map = {}
+            for gc in self._group_cells(cell):
+                for f in gc.get("furniture", []):
+                    fname = (f.get("name") or "").strip()
+                    if not fname:
+                        continue
+                    spots = furn_map.setdefault(fname, [])
+                    for sp in f.get("spots", []):
+                        if sp not in spots:
+                            spots.append(sp)
+            furn = list(furn_map.keys())
             if not furn:
                 set_location(cell_label(cell, rr, cc))
                 return
@@ -885,10 +1044,7 @@ class FloorplanMixin:
                     on_click=lambda ev: set_location(display),
                 )
             ]
-            for f in cell.get("furniture", []):
-                fname = (f.get("name") or "").strip()
-                if not fname:
-                    continue
+            for fname in furn:
                 items.append(ft.Container(
                     content=ft.Row([
                         ft.Text(fname, size=14, font_family=USER_FONT, weight=ft.FontWeight.W_500, expand=True),
@@ -915,14 +1071,20 @@ class FloorplanMixin:
                 set_location(f"({rr+1},{cc+1})")
                 return
             room = room_of(cell)
-            furn = next((f for f in cell.get("furniture", []) if (f.get("name") or "").strip() == furn_name), None)
-            if not furn or not furn.get("spots"):
+            spots_all = []
+            for gc in self._group_cells(cell):
+                for f in gc.get("furniture", []):
+                    if (f.get("name") or "").strip() == furn_name:
+                        for sp in f.get("spots", []):
+                            if sp not in spots_all:
+                                spots_all.append(sp)
+            if not spots_all:
                 set_location(join_path(room, furn_name))
                 return
             path_text.value = join_path(room, furn_name)
             self._safe_update(path_text)
             items = []
-            for s in furn.get("spots", []):
+            for s in spots_all:
                 items.append(ft.Container(
                     content=ft.Text(s, size=13, font_family=USER_FONT),
                     padding=10,

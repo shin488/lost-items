@@ -349,6 +349,9 @@ class LostItemsApp(
             self.lost_list_container,
         ])
 
+        self.room_link_button = ft.TextButton(
+            "部屋をつなげる", on_click=self.toggle_room_link_mode
+        )
         floorplan_settings_card = make_card(
             ft.Column([
                 ft.Row([self.floorplan_name_input]),
@@ -363,7 +366,10 @@ class LostItemsApp(
                 ft.Row([
                     ft.TextButton("テンプレートから作成", on_click=self.open_template_selector),
                     self.undo_button,
+                    self.room_link_button,
                 ], spacing=4, wrap=True),
+                ft.Text("つなげると複数セルが1つの部屋になります（隣り合うセル同士）",
+                        size=11, color=INK_MUTED, italic=True),
             ], spacing=10, tight=True),
             accent_color=ACCENT_MUSTARD,
         )
