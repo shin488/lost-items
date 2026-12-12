@@ -26,6 +26,7 @@ from ui_components import (
     ACCENT_LILAC,
     ACCENT_ROSE,
     HAND_FONT,
+    make_dashed_rule,
 )
 
 
@@ -388,7 +389,7 @@ class LostItemsApp(
                 ]),
                 ft.Text("家具を選んでから部屋（セル）をタップして配置", size=11, color=INK_MUTED, italic=True),
                 self.furniture_palette,
-                ft.Divider(height=4, color=RULE_COLOR),
+                ft.Row([make_dashed_rule("#cbbfa5", height=3, expand=True)], spacing=0),
                 ft.TextButton("すべてリセット",
                     on_click=lambda e: (
                         self.resize_floorplan(3, 3, 80),
@@ -449,7 +450,7 @@ class LostItemsApp(
                     ft.TextButton("同期を設定", on_click=self.show_sync_setup_dialog),
                     ft.FilledButton("いますぐ同期", on_click=self.sync_now),
                 ], spacing=6),
-                ft.Divider(height=4, color=RULE_COLOR),
+                ft.Row([make_dashed_rule("#cbbfa5", height=3, expand=True)], spacing=0),
                 ft.Text("バックアップの書き出し・読み込み", size=12, weight=ft.FontWeight.BOLD, color=INK_TEAL),
                 ft.Row([
                     ft.TextButton("エクスポート", on_click=self.show_export_dialog),

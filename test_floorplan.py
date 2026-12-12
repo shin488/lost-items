@@ -385,14 +385,30 @@ class NotebookStyleTest(unittest.TestCase):
     """手書きノート風パーツ（和紙テープ・見出しフォント・付箋の傾き）の確認。"""
 
     def test_make_card_has_washi_tape(self):
-        from ui_components import make_card
+        from ui_components import make_card, _TAPE_WIDTHS
 
         card = make_card(ft.Text("中身"))
         # Stack[カード本体, テープ]
         self.assertEqual(len(card.controls), 2)
         tape = card.controls[1]
-        self.assertEqual(tape.width, 88)
+        self.assertIn(tape.width, _TAPE_WIDTHS)
         self.assertIsNotNone(tape.rotate)
+
+    def test_tape_color_matches_accent(self):
+        from ui_components import make_card
+
+        card = make_card(ft.Text("中身"), accent_color="#d9a441")
+        tape = card.controls[1]
+        self.assertIn("d9a441", str(tape.bgcolor))
+
+    def test_section_heading_and_dashed_rule(self):
+        from ui_components import make_section_heading, make_dashed_rule, HAND_FONT
+
+        heading = make_section_heading("見出し")
+        self.assertEqual(heading.controls[0].font_family, HAND_FONT)
+        rule = make_dashed_rule("#cbbfa5", expand=True)
+        self.assertIsNotNone(rule.gradient)
+        self.assertEqual(len(rule.gradient.colors), 96)
 
     def test_memo_header_uses_hand_font(self):
         from ui_components import make_memo_header, HAND_FONT

@@ -25,6 +25,8 @@ HAND_BODY_FONT = "Klee One"  # 本文用 手書きフォント
 USER_FONT = "Zen Maru Gothic"  # ユーザー入力文字用 軽い丸ゴシック
 
 TAPE_COLORS = ["#f2d492", "#a8d5ba", "#f4b8c1", "#a9cce3", "#d5c6e8"]
+_TAPE_ANGLES = [-0.05, 0.03, -0.025, 0.045, -0.04]
+_TAPE_WIDTHS = [88, 104, 76, 96, 84]
 _tape_cycle = count()
 
 # 状態バッジ（解決済み/未解決）の統一色
@@ -111,16 +113,17 @@ def make_card(
         margin=margin,
         shadow=CARD_SHADOW,
     )
-    # ノートを留める和紙テープ（色はカードごとに順番に変わる）
-    tape_color = TAPE_COLORS[next(_tape_cycle) % len(TAPE_COLORS)]
+    # ノートを留める和紙テープ（色はカードのアクセントに揃え、角度と幅は少しずつ変える）
+    tape_idx = next(_tape_cycle)
+    tape_color = accent_color or TAPE_COLORS[tape_idx % len(TAPE_COLORS)]
     tape = ft.Container(
-        width=88,
+        width=_TAPE_WIDTHS[tape_idx % len(_TAPE_WIDTHS)],
         height=20,
         left=18,
         top=-8,
-        bgcolor=ft.Colors.with_opacity(0.65, tape_color),
+        bgcolor=ft.Colors.with_opacity(0.62, tape_color),
         border_radius=2,
-        rotate=ft.Rotate(angle=-0.035),
+        rotate=ft.Rotate(angle=_TAPE_ANGLES[tape_idx % len(_TAPE_ANGLES)]),
     )
     return ft.Stack([card, tape], clip_behavior=ft.ClipBehavior.NONE)
 
@@ -150,6 +153,40 @@ def make_sticky_note(label, on_click, index=0, accent_color=None, bg_color=None,
     )
 
 
+def make_dashed_rule(color, height=3, expand=False):
+    """破線の罫線（グラデーションのハードストップで描く軽量な点線）。"""
+    colors = []
+    stops = []
+    n = 24
+    for i in range(n):
+        f = i / n
+        w = 1 / n
+        colors += [color, color, "transparent", "transparent"]
+        stops += [f, f + w * 0.62, f + w * 0.62, f + w]
+    return ft.Container(
+        height=height,
+        expand=expand,
+        gradient=ft.LinearGradient(
+            begin=ft.Alignment.CENTER_LEFT,
+            end=ft.Alignment.CENTER_RIGHT,
+            colors=colors,
+            stops=stops,
+        ),
+    )
+
+
+def make_section_heading(text, color=INK_TEAL):
+    """手書きフォントのセクション見出し＋小さな破線アンダーライン。"""
+    return ft.Column([
+        ft.Text(text, size=20, font_family=HAND_FONT, color=color),
+        ft.Row([
+            ft.Container(width=10, height=4, bgcolor=ACCENT_CORAL, border_radius=2),
+            ft.Container(width=10, height=4, bgcolor=ACCENT_MUSTARD, border_radius=2),
+            ft.Container(width=10, height=4, bgcolor=ACCENT_CORAL, border_radius=2),
+        ], spacing=3),
+    ], spacing=3)
+
+
 def make_memo_header(subtitle, title):
     # 手書き風ダッシュ下線（コーラルとマスタードの交互）
     dashes = [
@@ -167,7 +204,7 @@ def make_memo_header(subtitle, title):
             ], spacing=4),
             ft.Text(title, size=32, color=INK_TEAL, font_family=HAND_FONT),
             ft.Row(
-                dashes + [ft.Container(height=1, bgcolor=RULE_COLOR, expand=True)],
+                dashes + [make_dashed_rule(RULE_COLOR, height=3, expand=True)],
                 spacing=3,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
