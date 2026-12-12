@@ -331,7 +331,7 @@ def make_empty_state(title, subtitle):
 def make_tappable_btn(label, on_click, color=None):
     return ft.Container(
         content=ft.Text(label, size=14, color=color or INK_TEAL, font_family=HAND_BODY_FONT),
-        padding=ft.Padding.only(left=8, right=8, top=8, bottom=8),
+        padding=ft.Padding.only(left=10, right=10, top=10, bottom=10),
         border_radius=6,
         ink=True,
         on_click=on_click,

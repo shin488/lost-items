@@ -293,16 +293,20 @@ class LostItemsApp(
                 ft.Row([
                     ft.TextField(ref=self.name_ref, label="なくした物", hint_text="例: 鍵、スマホ、財布", expand=True),
                 ]),
-                ft.Row([
-                    ft.Dropdown(
-                        ref=self.category_ref,
-                        label="カテゴリ",
-                        options=category_options(self.categories, "選択してください"),
-                        expand=True,
-                    ),
-                    ft.TextButton("カテゴリ管理", on_click=self.show_category_dialog),
-                    ft.TextButton("メンバー管理", on_click=lambda e: self._goto_member_tab()),
-                ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Column([
+                    ft.Row([
+                        ft.Dropdown(
+                            ref=self.category_ref,
+                            label="カテゴリ",
+                            options=category_options(self.categories, "選択してください"),
+                            expand=True,
+                        ),
+                    ]),
+                    ft.Row([
+                        ft.TextButton("カテゴリ管理", on_click=self.show_category_dialog),
+                        ft.TextButton("メンバー管理", on_click=lambda e: self._goto_member_tab()),
+                    ], alignment=ft.MainAxisAlignment.END, spacing=4),
+                ], spacing=2),
                 ft.Row([
                     ft.Dropdown(
                         ref=self.lost_by_ref,

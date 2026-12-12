@@ -510,7 +510,7 @@ class RecordsMixin:
                         size=11, color=ft.Colors.GREY_600, italic=True),
                 ft.Divider(height=4),
                 cat_list,
-            ], tight=True, spacing=8, width=dialog_width(getattr(self, "page", None), 360)),
+            ], tight=True, spacing=8, width=dialog_width(getattr(self, "page", None), 360), scroll=ft.ScrollMode.AUTO),
             actions=[ft.TextButton("閉じる", on_click=close_dlg)],
         )
         self.page.show_dialog(dlg)
@@ -602,6 +602,11 @@ class RecordsMixin:
             ]
             return
 
+        try:
+            _pw = float(getattr(self.page, "width", 0) or 0)
+        except Exception:
+            _pw = 0
+        dd_w = 170 if _pw <= 0 or _pw >= 480 else max(120, int(_pw) - 200)
         items = []
         for r in reversed(self.records):
             rid = r.get("id", "")
@@ -610,7 +615,7 @@ class RecordsMixin:
             if current and current not in members:
                 opts.append(ft.dropdown.Option(current))
             dd = ft.Dropdown(
-                label="なくした人", value=current, options=opts, width=170,
+                label="なくした人", value=current, options=opts, width=dd_w,
                 on_select=lambda ev, _rid=rid: self.on_assign_lost_by(ev, _rid),
             )
             sub = []
