@@ -369,7 +369,7 @@ class LostItemsApp(
                     self.undo_button,
                     self.room_link_button,
                 ], spacing=4, wrap=True),
-                ft.Text("つなげると複数セルが1つの部屋になります（隣り合うセル同士）",
+                ft.Text("対角のセルを選ぶと範囲をまとめて広げられます",
                         size=11, color=INK_MUTED, italic=True),
             ], spacing=10, tight=True),
             accent_color=ACCENT_MUSTARD,

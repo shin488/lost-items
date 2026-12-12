@@ -50,6 +50,7 @@ class FloorplanMixin:
         if page_w > 0 and cols:
             fit_cs = int((page_w - 72) // cols)
             disp_cs = min(raw_cs, fit_cs) if fit_cs >= 54 else 54
+        group_reps = self._room_group_representatives(self.floorplan.get("cells", []))
         grid_rows = []
         for r in range(rows):
             row_cells = []
@@ -59,6 +60,9 @@ class FloorplanMixin:
                     None,
                 )
                 label = cell.get("room", "") if cell else ""
+                display_label = label
+                if cell and cell.get("group") and group_reps.get(cell.get("group")) != (r, c):
+                    display_label = ""
                 furn_names = [f.get("name", "") for f in cell.get("furniture", [])] if cell else []
                 cs = disp_cs
                 if furn_names:
@@ -85,7 +89,7 @@ class FloorplanMixin:
                 else:
                     inner = [
                         ft.Text(
-                            label,
+                            display_label,
                             size=11, font_family=USER_FONT,
                             weight=ft.FontWeight.BOLD,
                             text_align=ft.TextAlign.CENTER,
@@ -222,6 +226,20 @@ class FloorplanMixin:
             return [cell]
         return [x for x in self.floorplan.get("cells", []) if x.get("group") == group]
 
+    @staticmethod
+    def _room_group_representatives(cells):
+        """グループごとの代表セル（最上行の最右セル）。部屋名はここにだけ表示する。"""
+        reps = {}
+        for x in cells or []:
+            g = x.get("group")
+            if not g:
+                continue
+            key = (x.get("r", 0), x.get("c", 0))
+            cur = reps.get(g)
+            if cur is None or key[0] < cur[0] or (key[0] == cur[0] and key[1] > cur[1]):
+                reps[g] = key
+        return reps
+
     def _rename_room_group(self, cell, new_room):
         for x in self._group_cells(cell):
             x["room"] = new_room
@@ -278,7 +296,7 @@ class FloorplanMixin:
                 return
             self._room_link_source = (r, c)
             self.build_floorplan_grid()
-            self._link_snack(f"「{cell['room'].strip()}」を広げる先の隣のセルをタップしてください")
+            self._link_snack(f"「{cell['room'].strip()}」を広げる範囲の対角のセルをタップしてください")
             return
         src_r, src_c = self._room_link_source
         if (r, c) == (src_r, src_c):
@@ -292,38 +310,26 @@ class FloorplanMixin:
             self.build_floorplan_grid()
             return
         src_room = (src.get("room") or "").strip()
-        src_group = src.get("group")
-        group_cells = self._group_cells(src)
-        adjacent = any(
-            abs(r - x.get("r", 0)) + abs(c - x.get("c", 0)) == 1 for x in group_cells
-        )
-        if not adjacent:
-            self._link_snack("隣り合うセルしかつなげられません", ok=False)
-            return
-        target = self._find_cell(r, c)
-        if target is not None and src_group and target.get("group") == src_group:
-            self._link_snack("すでに同じ部屋です")
-            self._room_link_source = None
-            self.build_floorplan_grid()
+        r1, r2 = min(src_r, r), max(src_r, r)
+        c1, c2 = min(src_c, c), max(src_c, c)
+        area = (r2 - r1 + 1) * (c2 - c1 + 1)
+        if area > 400:
+            self._link_snack("広すぎます。範囲を分けてつなげてください", ok=False)
             return
         self._snapshot_floorplan()
-        gid = src_group or f"g{int(time.time() * 1000)}"
-        src["group"] = gid
-        target_group = target.get("group") if target else None
-        if target_group and target_group != gid:
-            for x in cells:
-                if x.get("group") == target_group:
+        gid = src.get("group") or f"g{int(time.time() * 1000)}"
+        for rr in range(r1, r2 + 1):
+            for cc in range(c1, c2 + 1):
+                x = self._find_cell(rr, cc)
+                if x is None:
+                    cells.append({"r": rr, "c": cc, "room": src_room, "furniture": [], "group": gid})
+                else:
                     x["group"] = gid
                     x["room"] = src_room
-        if target is None:
-            cells.append({"r": r, "c": c, "room": src_room, "furniture": [], "group": gid})
-        else:
-            target["group"] = gid
-            target["room"] = src_room
         self._room_link_source = None
         storage.save_floorplan(self.floorplan)
         self.build_floorplan_grid()
-        self._link_snack(f"「{src_room}」を広げました")
+        self._link_snack(f"「{src_room}」を{area}セルに広げました")
 
     # ---- Undo ----
     def _snapshot_floorplan(self):

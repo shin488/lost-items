@@ -188,23 +188,20 @@ class FloorplanPhase1Test(unittest.TestCase):
         content_area.controls[3].controls[0].on_click(None)
         self.assertEqual(ref.current.value, "リビング > ソファ > クッションの下")
 
-    def test_room_link_merges_adjacent_cells(self):
+    def test_room_link_fills_rectangle(self):
         app = self.app
         app.floorplan["cells"] = [{"r": 0, "c": 0, "room": "リビング", "furniture": []}]
         app._room_link_mode = True
         app._room_link_source = None
         app._handle_room_link_tap(0, 0)
         self.assertEqual(app._room_link_source, (0, 0))
-        # 隣り合わないセルはつながらない
-        app._handle_room_link_tap(0, 2)
-        self.assertEqual(len(app.floorplan["cells"]), 1)
-        # 隣の空セルをつなげると広がる
-        app._handle_room_link_tap(0, 1)
-        cells = sorted(app.floorplan["cells"], key=lambda x: x["c"])
-        self.assertEqual(len(cells), 2)
-        self.assertTrue(cells[0].get("group"))
-        self.assertEqual(cells[0]["group"], cells[1]["group"])
-        self.assertEqual(cells[1]["room"], "リビング")
+        # 対角のセルを選ぶと矩形範囲をまとめて広げる
+        app._handle_room_link_tap(1, 2)
+        cells = app.floorplan["cells"]
+        self.assertEqual(len(cells), 6)
+        self.assertTrue(all(x.get("group") for x in cells))
+        self.assertEqual(len({x["group"] for x in cells}), 1)
+        self.assertTrue(all(x["room"] == "リビング" for x in cells))
         # 部屋名変更はグループ全体に効く
         app._rename_room_group(cells[0], "居間")
         self.assertTrue(all(x["room"] == "居間" for x in app.floorplan["cells"]))
@@ -212,6 +209,17 @@ class FloorplanPhase1Test(unittest.TestCase):
         self.assertTrue(app.unlink_room_cell(0, 1))
         self.assertNotIn("group", app._find_cell(0, 1))
         self.assertIn("group", app._find_cell(0, 0))
+
+    def test_room_group_representative_is_top_right(self):
+        cells = [
+            {"r": 1, "c": 0, "group": "g1"},
+            {"r": 0, "c": 0, "group": "g1"},
+            {"r": 1, "c": 1, "group": "g1"},
+            {"r": 0, "c": 1, "group": "g1"},
+            {"r": 2, "c": 2},  # グループなし
+        ]
+        reps = self.app._room_group_representatives(cells)
+        self.assertEqual(reps["g1"], (0, 1))
 
     def test_selector_group_furniture(self):
         self.app.floorplan = {
